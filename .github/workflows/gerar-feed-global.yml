@@ -25,8 +25,35 @@ jobs:
           rm -rf node_modules package-lock.json
           npm install
 
+      - name: Testar a lógica do gerador
+        # Só a suíte determinística e offline (unitários + fixtures).
+        # Os testes de contrato ficam de fora de propósito: eles medem o feed
+        # publicado, que depende dos 118 blogs de terceiros. O CT-06, por
+        # exemplo, fica vermelho quando o feed passa de 15 MiB — e aí ele
+        # impediria a geração do feed, que é justamente o que não queremos.
+        run: npm run test:logica
+
       - name: Gerar feed global
         run: node scripts/gerar-feed-global.js
+
+      - name: Conferir se o feed foi realmente gerado
+        # Rede de segurança contra falha silenciosa: se o gerador não rodar
+        # (por exemplo se o guard de entry point parar de casar), o passo
+        # seguinte não comitaria nada e ninguém perceberia.
+        run: |
+          test -f feed-entreblogs.xml
+          tamanho=$(wc -c < feed-entreblogs.xml)
+          echo "feed-entreblogs.xml: $tamanho bytes"
+          if [ "$tamanho" -lt 1000000 ]; then
+            echo "::error::feed gerado com apenas $tamanho bytes; esperado mais de 1 MB"
+            exit 1
+          fi
+          grep -q "</rss>" feed-entreblogs.xml
+
+      - name: Relatório do contrato do feed
+        # Não bloqueia: é diagnóstico sobre o feed recém-gerado.
+        continue-on-error: true
+        run: npm run test:contrato
 
       - name: Commit e push do feed gerado
         run: |

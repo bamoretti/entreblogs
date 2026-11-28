@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "gerar-feed": "node scripts/gerar-feed-global.js",
-    "test": "node --test \"test/**/*.test.mjs\""
+    "test": "npm run test:logica && npm run test:contrato",
+    "test:logica": "node --test test/get-text.test.mjs test/get-link.test.mjs test/xml-escape.test.mjs test/fetch-url.test.mjs test/buscar-feed.test.mjs test/integracao.test.mjs",
+    "test:contrato": "node --test test/feed-contrato.test.mjs"
   },
   "dependencies": {
     "js-yaml": "^4.1.0",

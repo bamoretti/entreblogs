@@ -170,7 +170,17 @@ ${itens}
 
 // Só executa ao ser chamado direto (`node scripts/gerar-feed-global.js`).
 // Ao ser importado por um teste, o módulo apenas expõe as funções.
-const executadoDiretamente =
-  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+// Compara pelo caminho real: o import.meta.url já vem com symlink resolvido,
+// então comparar com o argv[1] cru falharia se o checkout estivesse sob symlink.
+function executadoDiretamente() {
+  const alvo = process.argv[1];
+  if (!alvo) return false;
+  const esteArquivo = fileURLToPath(import.meta.url);
+  try {
+    return fs.realpathSync(path.resolve(alvo)) === fs.realpathSync(esteArquivo);
+  } catch {
+    return path.resolve(alvo) === esteArquivo;
+  }
+}
 
-if (executadoDiretamente) main();
+if (executadoDiretamente()) main();

@@ -6,7 +6,9 @@ correção futura precisa manter tudo que está marcado `OK`, e o que está marc
 `BUG` é a lista de trabalho.
 
 ```sh
-npm test                 # 89 testes
+npm test                 # a suíte toda (90 testes)
+npm run test:logica      # só o determinístico e offline: unitários + fixtures
+npm run test:contrato    # só o contrato do feed-entreblogs.xml publicado
 TESTE_LENTO=1 npm test   # inclui o FU-11, que leva 20s
 ```
 
@@ -17,8 +19,27 @@ TESTE_LENTO=1 npm test   # inclui o FU-11, que leva 20s
 | Contrato do documento | `test/feed-contrato.test.mjs` |
 | Integração com feeds reais | `test/integracao.test.mjs` + `test/fixtures/` |
 
-Estado em 2026-11-28: **87 verdes, 2 vermelhos (CT-03 e CT-04), 1 pulado (FU-11)**.
-Os dois vermelhos são propositais — são o BUG-02 e o BUG-01.
+Estado em 2026-11-28: **87 verdes, 2 `todo`, 1 pulado (FU-11), 0 falhas**.
+
+Os dois `todo` são o BUG-02 (CT-03) e o BUG-01 (CT-04): defeitos reais, ainda não
+corrigidos. Aparecem no log como falha, mas não derrubam o job — senão o gate de
+CI impediria a geração do feed em produção por causa de bug que já estava lá.
+**Ao corrigir cada um, remova o `{ todo }` e o teste passa a reprovar de verdade.**
+
+### Como a CI usa isso
+
+| Workflow | Roda | Bloqueia? |
+|---|---|---|
+| `.github/workflows/testes.yml` | `npm test` em todo PR e push na main | sim |
+| `.github/workflows/gerar-feed-global.yml` | `npm run test:logica` antes de gerar | sim |
+| idem | `npm run test:contrato` depois de gerar | não, é relatório |
+
+O contrato fica fora do gate de propósito: ele mede o feed publicado, que depende
+dos 118 blogs de terceiros. O CT-06 vai ficar vermelho quando o feed passar de
+15 MiB — e aí bloquearia a geração do feed, que é o oposto do que se quer.
+
+O workflow também confere se o feed foi realmente gerado (existe, passa de 1 MB,
+fecha com `</rss>`), como rede contra falha silenciosa.
 
 ## Seam sob teste
 
@@ -168,8 +189,8 @@ Roda sobre o `feed-entreblogs.xml` versionado, não sobre a rede.
 |---|---|---|
 | CT-01 | CDATA e `<item>` balanceados, declaração XML e `</rss>` no lugar | passa |
 | CT-02 | Todo `<item>` tem title, link, guid, pubDate e description | passa |
-| CT-03 | `<guid>` único no feed | **VERMELHO** — `dudalog.neocities.org/changelog/` ×5 |
-| CT-04 | Nenhum título com escape duplo | **VERMELHO** — 1 título |
+| CT-03 | `<guid>` único no feed | **falha (`todo`)** — `dudalog.neocities.org/changelog/` ×5 |
+| CT-04 | Nenhum título com escape duplo | **falha (`todo`)** — 1 título |
 | CT-05 | Nenhum `]]>` dentro de CDATA | passa (latente) |
 | CT-06 | Documento abaixo de 15 MiB | passa a 87,7% (13,16 MiB) |
 | CT-07 | Todo `<link>` é http(s) absoluto | passa |
@@ -204,8 +225,8 @@ local. Procedência e motivo de cada uma: `test/fixtures/README.md`.
 
 | ID | Defeito | Teste | Evidência | Severidade |
 |---|---|---|---|---|
-| BUG-01 | `xmlEscape` não é idempotente, então título que já vem escapado da origem é escapado de novo | CT-04 vermelho, XE-08 | 1 título no feed publicado | baixa, cosmética |
-| BUG-02 | Dois posts com o mesmo `link` geram `<guid>` idêntico; leitor que deduplica por guid descarta os repetidos | CT-03 vermelho, integração dudalog | 5 itens → 1 no Miniflux | média |
+| BUG-01 | `xmlEscape` não é idempotente, então título que já vem escapado da origem é escapado de novo | CT-04 (`todo`), XE-08 | 1 título no feed publicado | baixa, cosmética |
+| BUG-02 | Dois posts com o mesmo `link` geram `<guid>` idêntico; leitor que deduplica por guid descarta os repetidos | CT-03 (`todo`), integração dudalog | 5 itens → 1 no Miniflux | média |
 | BUG-03 | `]]>` na description encerra o CDATA antes da hora e invalida o documento inteiro | CT-05, integração (sentinelas) | nenhuma ocorrência hoje | **alta** se ocorrer |
 | BUG-04 | `location` relativo em redirect não é resolvido contra a URL de origem | FU-10 | — | baixa |
 | BUG-05 | `pubDate` inválido na origem vira a string `"Invalid Date"` no XML | BF-17 | nenhuma ocorrência hoje | média se ocorrer |
