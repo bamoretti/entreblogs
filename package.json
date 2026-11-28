@@ -4,7 +4,8 @@
   "description": "Gerador de feed global do Entreblogs",
   "type": "module",
   "scripts": {
-    "gerar-feed": "node scripts/gerar-feed-global.js"
+    "gerar-feed": "node scripts/gerar-feed-global.js",
+    "test": "node --test \"test/**/*.test.mjs\""
   },
   "dependencies": {
     "js-yaml": "^4.1.0",
