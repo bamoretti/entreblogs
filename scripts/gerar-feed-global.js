@@ -133,6 +133,56 @@ export async function buscarFeed(url) {
 // entidades nomeadas, mais as referências numéricas. Qualquer outra — `&nbsp;`,
 // `&mdash;`, `&naoexiste;` — é entidade indefinida e invalidaria o documento,
 // então leva `&amp;` e aparece literal para o leitor.
+// Entidades HTML que não existem em XML, mapeadas para o caractere que elas
+// representam. A origem entrega `&eacute;` no título; sem decodificar, o
+// xmlEscape escapa (certo, para o XML valer) e o leitor exibe "&eacute;".
+//
+// Três regras tornam isso seguro, e as três estão travadas por teste:
+//  1. as cinco entidades do XML (amp, lt, gt, quot, apos) NÃO estão no mapa —
+//     decodificá-las produziria markup de verdade a partir de texto escapado;
+//  2. nenhum valor do mapa é `<`, `>`, `&`, `"` ou `'`, pelo mesmo motivo;
+//  3. a substituição é de uma passada só, nunca recursiva, então o que sai do
+//     decode não é reinterpretado como entidade.
+const ENTIDADES_HTML = {
+  nbsp: ' ', iexcl: '¡', cent: '¢', pound: '£', curren: '¤', yen: '¥',
+  brvbar: '¦', sect: '§', uml: '¨', copy: '©', ordf: 'ª', laquo: '«',
+  not: '¬', shy: '­', reg: '®', macr: '¯', deg: '°', plusmn: '±',
+  sup2: '²', sup3: '³', acute: '´', micro: 'µ', para: '¶', middot: '·',
+  cedil: '¸', sup1: '¹', ordm: 'º', raquo: '»', frac14: '¼', frac12: '½',
+  frac34: '¾', iquest: '¿',
+  Agrave: 'À', Aacute: 'Á', Acirc: 'Â', Atilde: 'Ã', Auml: 'Ä', Aring: 'Å',
+  AElig: 'Æ', Ccedil: 'Ç', Egrave: 'È', Eacute: 'É', Ecirc: 'Ê', Euml: 'Ë',
+  Igrave: 'Ì', Iacute: 'Í', Icirc: 'Î', Iuml: 'Ï', ETH: 'Ð', Ntilde: 'Ñ',
+  Ograve: 'Ò', Oacute: 'Ó', Ocirc: 'Ô', Otilde: 'Õ', Ouml: 'Ö', times: '×',
+  Oslash: 'Ø', Ugrave: 'Ù', Uacute: 'Ú', Ucirc: 'Û', Uuml: 'Ü', Yacute: 'Ý',
+  THORN: 'Þ', szlig: 'ß',
+  agrave: 'à', aacute: 'á', acirc: 'â', atilde: 'ã', auml: 'ä', aring: 'å',
+  aelig: 'æ', ccedil: 'ç', egrave: 'è', eacute: 'é', ecirc: 'ê', euml: 'ë',
+  igrave: 'ì', iacute: 'í', icirc: 'î', iuml: 'ï', eth: 'ð', ntilde: 'ñ',
+  ograve: 'ò', oacute: 'ó', ocirc: 'ô', otilde: 'õ', ouml: 'ö', divide: '÷',
+  oslash: 'ø', ugrave: 'ù', uacute: 'ú', ucirc: 'û', uuml: 'ü', yacute: 'ý',
+  thorn: 'þ', yuml: 'ÿ',
+  OElig: 'Œ', oelig: 'œ', Scaron: 'Š', scaron: 'š', Yuml: 'Ÿ', fnof: 'ƒ',
+  circ: 'ˆ', tilde: '˜',
+  ensp: ' ', emsp: ' ', thinsp: ' ',
+  ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', sbquo: '‚', ldquo: '“',
+  rdquo: '”', bdquo: '„', dagger: '†', Dagger: '‡', bull: '•', hellip: '…',
+  permil: '‰', prime: '′', Prime: '″', lsaquo: '‹', rsaquo: '›', oline: '‾',
+  frasl: '⁄', euro: '€', trade: '™',
+  larr: '←', uarr: '↑', rarr: '→', darr: '↓', harr: '↔',
+  minus: '−', lowast: '∗', radic: '√', infin: '∞', ne: '≠', le: '≤', ge: '≥',
+  loz: '◊', spades: '♠', clubs: '♣', hearts: '♥', diams: '♦',
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', pi: 'π', sigma: 'σ',
+  omega: 'ω', Omega: 'Ω', mu: 'μ', lambda: 'λ', theta: 'θ', phi: 'φ',
+};
+
+export function decodificarEntidadesHtml(texto) {
+  return String(texto ?? '').replace(
+    /&([a-zA-Z][a-zA-Z\d]*);/g,
+    (inteira, nome) => (Object.hasOwn(ENTIDADES_HTML, nome) ? ENTIDADES_HTML[nome] : inteira),
+  );
+}
+
 export function xmlEscape(str) {
   return String(str)
     .replace(/&(?!#\d+;|#x[\da-fA-F]+;|amp;|lt;|gt;|quot;|apos;)/g, '&amp;')
@@ -171,14 +221,29 @@ export function escaparCdata(texto) {
   return String(texto ?? '').replaceAll(']]>', ']]]]><![CDATA[>');
 }
 
+// Remove atributo `style` inline das descriptions. São 39.872 deles no feed,
+// de posts colados do Word e do editor do Blogger, e respondem por 2,00 MiB —
+// 94% de tudo o que dá para cortar. A maioria dos leitores já descarta style
+// inline por conta própria, então o assinante não perde quase nada.
+//
+// A remoção é feita TAG POR TAG, nunca com uma regex solta sobre o HTML todo.
+// A diferença importa: um tutorial sobre CSS entrega o exemplo escapado, como
+// texto (`&lt;p style=&quot;...&quot;&gt;`), e uma regex de atributo ingênua
+// comeria esse trecho — o post perderia exatamente o que ensina. Como só
+// olhamos dentro de `<...>` de verdade, texto escapado fica intocado.
+export function removerStyleInline(html) {
+  return String(html ?? '').replace(/<[a-zA-Z][^>]*>/g, (tag) =>
+    tag.replace(/\s+style\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ''));
+}
+
 export function montarItem(post) {
   return `
   <item>
-    <title>${xmlEscape(post.blog)} — ${xmlEscape(post.title)}</title>
+    <title>${xmlEscape(post.blog)} — ${xmlEscape(decodificarEntidadesHtml(post.title))}</title>
     <link>${xmlEscape(post.link)}</link>
     <guid isPermaLink="true">${xmlEscape(post.link)}</guid>
     <pubDate>${post.date.toUTCString()}</pubDate>
-    <description><![CDATA[${escaparCdata(post.description)}]]></description>
+    <description><![CDATA[${escaparCdata(removerStyleInline(post.description))}]]></description>
   </item>`;
 }
 

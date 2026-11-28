@@ -60,25 +60,23 @@ test('CT-04 nenhum titulo escapa de novo uma entidade XML', () => {
   assert.deepEqual(duplos, [], `${duplos.length} titulos com escape duplo`);
 });
 
-test(
-  'CT-11 nenhum titulo mostra entidade HTML crua ao leitor',
-  { todo: 'BUG-08 ainda nao corrigido' },
-  () => {
-    // VERMELHO — BUG-08. A origem entrega &eacute;, &atilde;, &ccedil; no
-    // titulo. Essas entidades nao existem em XML, entao escapar e o certo
-    // para o documento valer — mas o leitor acaba exibindo o texto literal
-    // "A culpa &eacute; sua" em vez de "A culpa e sua".
-    //
-    // A correcao e decodificar a entidade para o caractere ANTES de escapar,
-    // e so para caractere que nao seja markup: nunca produzir < > & " ' a
-    // partir de um decode, senao vira o bug que comeu 5 posts no patch de
-    // terceiro que avaliamos.
-    const cruas = titulos.filter((t) =>
-      /&amp;(?!amp;|lt;|gt;|quot;|apos;|#)[a-zA-Z][a-zA-Z\d]*;/.test(t));
+test('CT-11 nenhum titulo mostra entidade HTML crua ao leitor', () => {
+  // BUG-08 corrigido. A origem entrega &eacute;, &atilde;, &ccedil; no titulo.
+  // Essas entidades nao existem em XML, entao escapar e o certo para o
+  // documento valer — mas o leitor exibia "A culpa &eacute; sua" literal.
+  // Agora a entidade e decodificada para o caractere antes de escapar.
+  const cruas = titulos.filter((t) =>
+    /&amp;(?!amp;|lt;|gt;|quot;|apos;|#)[a-zA-Z][a-zA-Z\d]*;/.test(t));
 
-    assert.deepEqual(cruas, [], `${cruas.length} titulos com entidade HTML crua`);
-  },
-);
+  assert.deepEqual(cruas, [], `${cruas.length} titulos com entidade HTML crua`);
+});
+
+test('CT-12 nenhuma description carrega style inline', () => {
+  // BUG-07, metade barata. Eram 39.138 ocorrencias e 1,98 MiB.
+  const comStyle = itens.filter((i) => /style\s*=/i.test(i));
+
+  assert.deepEqual(comStyle, [], `${comStyle.length} itens com style inline`);
+});
 
 test('CT-05 nenhum ]]> dentro de uma description', () => {
   // Verde hoje, mas e o BUG-03: um unico ]]> encerra o CDATA antes da hora

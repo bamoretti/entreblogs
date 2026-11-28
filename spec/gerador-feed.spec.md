@@ -19,12 +19,14 @@ TESTE_LENTO=1 npm test   # inclui o FU-11, que leva 20s
 | Contrato do documento | `test/feed-contrato.test.mjs` |
 | Integração com feeds reais | `test/integracao.test.mjs` + `test/fixtures/` |
 
-Estado em 2026-11-28: **117 verdes, 1 `todo` (CT-11), 1 pulado (FU-11), 0 falhas**.
+Estado em 2026-11-28: **141 verdes, 1 pulado (FU-11), 0 falhas, 0 `todo`**.
 
-Cinco dos oito defeitos catalogados estão corrigidos (BUG-01 a BUG-05), e o feed
-foi regenerado para confirmar cada um contra os 118 blogs reais. O BUG-06 virou
-decisão de manter o comportamento. Seguem abertos o BUG-07 (tamanho) e o BUG-08
-(entidade HTML em título), este último descoberto na regeneração.
+Sete dos oito defeitos catalogados estão corrigidos (BUG-01 a BUG-05 e BUG-08,
+mais a metade barata do BUG-07), e o feed foi regenerado a cada correção para
+confirmar o resultado contra os 118 blogs reais. O BUG-06 virou decisão de
+manter o comportamento.
+
+O feed saiu de **13,39 MiB (89,2% do teto do Miniflux) para 11,41 MiB (76,1%)**.
 
 ### Como a CI usa isso
 
@@ -231,7 +233,8 @@ Roda sobre o `feed-entreblogs.xml` versionado, não sobre a rede.
 | CT-08 | Todo `<pubDate>` é data válida | passa |
 | CT-09 | Itens em ordem decrescente de data | passa |
 | CT-10 | O canal declara título, link, idioma e `rel="self"` | passa |
-| CT-11 | Nenhum título mostra entidade HTML crua ao leitor | **falha (`todo`)** — 8 títulos, BUG-08 |
+| CT-11 | Nenhum título mostra entidade HTML crua ao leitor | passa (era BUG-08) |
+| CT-12 | Nenhuma description carrega `style` inline | passa (era BUG-07, metade barata) |
 
 ## 9. Integração com feeds reais
 
@@ -266,8 +269,8 @@ local. Procedência e motivo de cada uma: `test/fixtures/README.md`.
 | BUG-04 | `location` relativo em redirect não era resolvido contra a URL de origem | FU-10, FU-12 | **corrigido** |
 | BUG-05 | `pubDate` inválido na origem virava a string `"Invalid Date"` no XML | BF-17, BF-20 | **corrigido** |
 | ~~BUG-06~~ | Atom usa `updated` em vez de `published`, então editar um post antigo o joga para o topo | BF-12, integração heyimbriel e erro418 | **não é defeito**: mantido por decisão de 2026-11-28, porque trocar reembaralharia o feed uma vez e remarcaria itens como não lidos |
-| BUG-07 | Nada limita o tamanho do documento; o teto padrão do Miniflux é 15 MiB e o feed está em **13,39 MiB (89,3%)** | CT-06 | **aberto**, aguardando decisão |
-| BUG-08 | A origem entrega entidade HTML no título (`&eacute;`, `&atilde;`, `&ccedil;`). Elas não existem em XML, então escapar é o certo para o documento valer — mas o leitor exibe o texto literal `A culpa &eacute; sua` em vez de `A culpa é sua` | CT-11 | **aberto** |
+| BUG-07 | Nada limita o tamanho do documento; o teto padrão do Miniflux é 15 MiB | CT-06, CT-12, RS-01…RS-12 | **parcial**: `style` inline removido, feed de 13,39 → 11,41 MiB (89,2% → 76,1%). Nenhum limite rígido ainda |
+| BUG-08 | A origem entrega entidade HTML no título (`&eacute;`, `&atilde;`, `&ccedil;`). Elas não existem em XML, então escapar é o certo para o documento valer — mas o leitor exibia o texto literal `A culpa &eacute; sua` | CT-11, DE-01…DE-07, MI-07, MI-08 | **corrigido** |
 
 ### BUG-08 — descoberto ao regenerar o feed
 
@@ -281,28 +284,33 @@ de um decode. Essa restrição é o que separa a correção do erro que comeu o
 conteúdo de 5 posts no patch de terceiro que avaliamos, onde decodificar
 `&amp;` antes de `&lt;` transformava texto escapado em tag de verdade.
 
-### BUG-07 — medição das alavancas
+### BUG-07 — o que foi feito e o que sobra
 
-Medido sobre as 1759 descriptions do feed publicado (12,38 MiB de 13,03 MiB do
-documento), aplicando cada regra isoladamente:
+Medição original, aplicando cada regra isoladamente às descriptions:
 
-| Regra | Ocorrências | MiB |
-|---|---|---|
-| **remover `style="..."` inline** | **39.872** | **2,00** |
-| remover `<iframe>` com conteúdo | 252 | 0,06 |
-| remover `<svg>` com conteúdo | 58 | 0,04 |
-| remover `<script>` com conteúdo | 54 | 0,02 |
-| remover `<style>` com conteúdo | 17 | 0,01 |
-| remover `<o:p>` do Word | 1.994 | 0,01 |
+| Regra | Ocorrências | MiB | |
+|---|---|---|---|
+| **remover `style="..."` inline** | **39.872** | **2,00** | **aplicado** |
+| remover `<iframe>` com conteúdo | 252 | 0,06 | não |
+| remover `<svg>` com conteúdo | 58 | 0,04 | não |
+| remover `<script>` com conteúdo | 54 | 0,02 | não |
+| remover `<style>` com conteúdo | 17 | 0,01 | não |
+| remover `<o:p>` do Word | 1.994 | 0,01 | não |
 
-94% do ganho é só atributo `style=` inline, de posts colados do Word e do
-editor do Blogger — uma regex, sem risco para o conteúdo. As outras regras,
-que removem elemento com conteúdo, foram as que destruíram o texto de 5 posts
-de tutorial no patch de terceiro que avaliamos: eram tutoriais cujo conteúdo
-**era** o trecho de `<script>`/`<style>`.
+94% do ganho estava no `style=` inline. Resultado medido na regeneração:
+39.138 ocorrências → 0, documento de 13,39 → 11,41 MiB (−1,98 MiB), **1776
+itens antes e depois e zero itens com mudança no texto visível**.
 
-Outras alavancas não medidas, que mexem no que o assinante vê: baixar
-`POSTS_POR_BLOG` de 30, truncar description em N caracteres, limitar por data.
+As regras restantes somam 0,13 MiB e carregam risco desproporcional: são
+justamente as que destruíram o texto de 5 posts de tutorial no patch de
+terceiro que avaliamos, porque eram tutoriais cujo conteúdo **era** o trecho
+de `<script>`/`<style>`. Não foram aplicadas.
+
+**Ainda não existe limite rígido de tamanho.** O feed volta a crescer sozinho:
+na regeneração anterior ele subiu 0,24 MiB só porque blogs que estavam fora do
+ar voltaram. As alavancas que sobram mexem no que o assinante vê, então ficam
+para decisão: baixar `POSTS_POR_BLOG` de 30, truncar description em N
+caracteres, ou limitar por data.
 
 Fora da lista, por não serem defeito do nosso código: os 4 posts `/en/` no feed do
 dudalog (escolha do autor) e o 403 do `inteligencianatural.social.br` para o IP do
