@@ -122,19 +122,36 @@ test('FU-09 conexao recusada rejeita com o erro do socket', async () => {
   await assert.rejects(() => fetchUrl(url), /ECONNREFUSED/);
 });
 
-test('FU-10 location relativo nao e resolvido contra a URL de origem', async () => {
-  // BUG-04. O location vai cru para http.get, que exige URL absoluta.
-  // Blogs que redirecionam com caminho relativo somem do feed em silencio.
+test('FU-10 location relativo e resolvido contra a URL de origem', async () => {
+  // BUG-04 corrigido. Antes o location ia cru para o http.get, que exige URL
+  // absoluta, e o blog desaparecia do feed em silencio. Redirect com caminho
+  // relativo e permitido pela RFC 7231 e usado por servidor de verdade.
   const s = await servidor((req, res) => {
     if (req.url === '/feed') {
       res.writeHead(302, { location: '/feed.xml' });
       return res.end();
     }
     res.writeHead(200);
-    res.end('<rss/>');
+    res.end('<rss>destino</rss>');
   });
   try {
-    await assert.rejects(() => fetchUrl(`${s.url}/feed`));
+    assert.equal(await fetchUrl(`${s.url}/feed`), '<rss>destino</rss>');
+  } finally {
+    await s.fechar();
+  }
+});
+
+test('FU-12 location relativo sem barra resolve a partir do diretorio', async () => {
+  const s = await servidor((req, res) => {
+    if (req.url === '/blog/feed') {
+      res.writeHead(302, { location: 'feed.xml' });
+      return res.end();
+    }
+    res.writeHead(200);
+    res.end(`<rss>${req.url}</rss>`);
+  });
+  try {
+    assert.equal(await fetchUrl(`${s.url}/blog/feed`), '<rss>/blog/feed.xml</rss>');
   } finally {
     await s.fechar();
   }

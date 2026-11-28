@@ -28,7 +28,9 @@ export function fetchUrl(url, redirects = 0) {
       timeout: TIMEOUT_MS,
     }, (res) => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
-        return resolve(fetchUrl(res.headers.location, redirects + 1));
+        // O location pode ser relativo (RFC 7231), e o http.get exige URL
+        // absoluta. Sem resolver contra a origem, o blog saía do feed calado.
+        return resolve(fetchUrl(new URL(res.headers.location, url).href, redirects + 1));
       }
       if (res.statusCode !== 200) {
         res.resume();
@@ -66,6 +68,16 @@ export function getLink(val) {
   return getText(val);
 }
 
+// Data que a origem não entrega, ou entrega num formato que o Date não lê,
+// cai para a época zero — o mesmo tratamento do campo ausente. Deixar passar
+// uma data inválida fazia o toUTCString() escrever a string literal
+// "Invalid Date" no XML, que nenhum leitor aceita como data.
+export function lerData(valor) {
+  if (!valor) return new Date(0);
+  const d = new Date(getText(valor));
+  return Number.isNaN(d.getTime()) ? new Date(0) : d;
+}
+
 export async function buscarFeed(url) {
   try {
     const xml = await fetchUrl(url);
@@ -81,7 +93,7 @@ export async function buscarFeed(url) {
       return items.slice(0, POSTS_POR_BLOG).map((item) => ({
         title: getText(item.title),
         link: getText(item.link) || getText(item.guid),
-        date: item.pubDate ? new Date(getText(item.pubDate)) : new Date(0),
+        date: lerData(item.pubDate),
         description: getText(item['content:encoded']) || getText(item.description),
         blog: '',
       }));
@@ -93,7 +105,7 @@ export async function buscarFeed(url) {
       return entries.slice(0, POSTS_POR_BLOG).map((entry) => ({
         title: getText(entry.title),
         link: getLink(entry.link),
-        date: entry.updated ? new Date(getText(entry.updated)) : new Date(0),
+        date: lerData(entry.updated),
         description: getText(entry.content) || getText(entry.summary),
         blog: '',
       }));
@@ -107,13 +119,149 @@ export async function buscarFeed(url) {
   }
 }
 
+// Escapa os cinco caracteres que o XML reserva, sem escapar de novo o que já
+// vinha escapado da origem — senão `&amp;` sai `&amp;amp;` e o leitor mostra
+// "&amp;" no lugar do "&".
+//
+// Só o `&` precisa de cuidado: escapar `<` ou `"` duas vezes é impossível,
+// porque depois da primeira passada o caractere já não está mais ali. Então
+// a regra é uma só: troca `&` por `&amp;` apenas quando ele NÃO abre uma
+// entidade que o XML aceita. Nada é decodificado em momento algum, e é isso
+// que evita o erro clássico de transformar `&amp;lt;script&amp;gt;` em markup.
+//
+// A lista de aceitas é curta de propósito: o XML predefine exatamente cinco
+// entidades nomeadas, mais as referências numéricas. Qualquer outra — `&nbsp;`,
+// `&mdash;`, `&naoexiste;` — é entidade indefinida e invalidaria o documento,
+// então leva `&amp;` e aparece literal para o leitor.
+// Entidades HTML que não existem em XML, mapeadas para o caractere que elas
+// representam. A origem entrega `&eacute;` no título; sem decodificar, o
+// xmlEscape escapa (certo, para o XML valer) e o leitor exibe "&eacute;".
+//
+// Três regras tornam isso seguro, e as três estão travadas por teste:
+//  1. as cinco entidades do XML (amp, lt, gt, quot, apos) NÃO estão no mapa —
+//     decodificá-las produziria markup de verdade a partir de texto escapado;
+//  2. nenhum valor do mapa é `<`, `>`, `&`, `"` ou `'`, pelo mesmo motivo;
+//  3. a substituição é de uma passada só, nunca recursiva, então o que sai do
+//     decode não é reinterpretado como entidade.
+const ENTIDADES_HTML = {
+  nbsp: ' ', iexcl: '¡', cent: '¢', pound: '£', curren: '¤', yen: '¥',
+  brvbar: '¦', sect: '§', uml: '¨', copy: '©', ordf: 'ª', laquo: '«',
+  not: '¬', shy: '­', reg: '®', macr: '¯', deg: '°', plusmn: '±',
+  sup2: '²', sup3: '³', acute: '´', micro: 'µ', para: '¶', middot: '·',
+  cedil: '¸', sup1: '¹', ordm: 'º', raquo: '»', frac14: '¼', frac12: '½',
+  frac34: '¾', iquest: '¿',
+  Agrave: 'À', Aacute: 'Á', Acirc: 'Â', Atilde: 'Ã', Auml: 'Ä', Aring: 'Å',
+  AElig: 'Æ', Ccedil: 'Ç', Egrave: 'È', Eacute: 'É', Ecirc: 'Ê', Euml: 'Ë',
+  Igrave: 'Ì', Iacute: 'Í', Icirc: 'Î', Iuml: 'Ï', ETH: 'Ð', Ntilde: 'Ñ',
+  Ograve: 'Ò', Oacute: 'Ó', Ocirc: 'Ô', Otilde: 'Õ', Ouml: 'Ö', times: '×',
+  Oslash: 'Ø', Ugrave: 'Ù', Uacute: 'Ú', Ucirc: 'Û', Uuml: 'Ü', Yacute: 'Ý',
+  THORN: 'Þ', szlig: 'ß',
+  agrave: 'à', aacute: 'á', acirc: 'â', atilde: 'ã', auml: 'ä', aring: 'å',
+  aelig: 'æ', ccedil: 'ç', egrave: 'è', eacute: 'é', ecirc: 'ê', euml: 'ë',
+  igrave: 'ì', iacute: 'í', icirc: 'î', iuml: 'ï', eth: 'ð', ntilde: 'ñ',
+  ograve: 'ò', oacute: 'ó', ocirc: 'ô', otilde: 'õ', ouml: 'ö', divide: '÷',
+  oslash: 'ø', ugrave: 'ù', uacute: 'ú', ucirc: 'û', uuml: 'ü', yacute: 'ý',
+  thorn: 'þ', yuml: 'ÿ',
+  OElig: 'Œ', oelig: 'œ', Scaron: 'Š', scaron: 'š', Yuml: 'Ÿ', fnof: 'ƒ',
+  circ: 'ˆ', tilde: '˜',
+  ensp: ' ', emsp: ' ', thinsp: ' ',
+  ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’', sbquo: '‚', ldquo: '“',
+  rdquo: '”', bdquo: '„', dagger: '†', Dagger: '‡', bull: '•', hellip: '…',
+  permil: '‰', prime: '′', Prime: '″', lsaquo: '‹', rsaquo: '›', oline: '‾',
+  frasl: '⁄', euro: '€', trade: '™',
+  larr: '←', uarr: '↑', rarr: '→', darr: '↓', harr: '↔',
+  minus: '−', lowast: '∗', radic: '√', infin: '∞', ne: '≠', le: '≤', ge: '≥',
+  loz: '◊', spades: '♠', clubs: '♣', hearts: '♥', diams: '♦',
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', pi: 'π', sigma: 'σ',
+  omega: 'ω', Omega: 'Ω', mu: 'μ', lambda: 'λ', theta: 'θ', phi: 'φ',
+};
+
+export function decodificarEntidadesHtml(texto) {
+  return String(texto ?? '').replace(
+    /&([a-zA-Z][a-zA-Z\d]*);/g,
+    (inteira, nome) => (Object.hasOwn(ENTIDADES_HTML, nome) ? ENTIDADES_HTML[nome] : inteira),
+  );
+}
+
 export function xmlEscape(str) {
   return String(str)
-    .replace(/&/g, '&amp;')
+    .replace(/&(?!#\d+;|#x[\da-fA-F]+;|amp;|lt;|gt;|quot;|apos;)/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
+}
+
+// Junta as listas de cada blog numa só, descarta post sem link, ordena do mais
+// recente para o mais antigo e deixa um item por link.
+//
+// A deduplicação vem depois da ordenação de propósito: assim o que sobra de um
+// link repetido é sempre a ocorrência mais recente. Descartar aqui é melhor que
+// gerar guid sintético — guid sintético faria o leitor exibir N entradas
+// idênticas, pior do que exibir uma.
+export function ordenarPosts(listas) {
+  const vistos = new Set();
+
+  return listas
+    .flat()
+    .filter((p) => p.link)
+    .sort((a, b) => b.date - a.date)
+    .filter((p) => {
+      if (vistos.has(p.link)) return false;
+      vistos.add(p.link);
+      return true;
+    });
+}
+
+// Dentro de CDATA, a sequência ]]> encerra o bloco — um único ]]> no corpo de
+// um post invalidaria o documento inteiro. A saída padrão é fechar o bloco
+// antes do >, emitir o > num bloco novo e seguir: o leitor junta os blocos e
+// recebe o texto original de volta, sem perder nada.
+export function escaparCdata(texto) {
+  return String(texto ?? '').replaceAll(']]>', ']]]]><![CDATA[>');
+}
+
+// Remove atributo `style` inline das descriptions. São 39.872 deles no feed,
+// de posts colados do Word e do editor do Blogger, e respondem por 2,00 MiB —
+// 94% de tudo o que dá para cortar. A maioria dos leitores já descarta style
+// inline por conta própria, então o assinante não perde quase nada.
+//
+// A remoção é feita TAG POR TAG, nunca com uma regex solta sobre o HTML todo.
+// A diferença importa: um tutorial sobre CSS entrega o exemplo escapado, como
+// texto (`&lt;p style=&quot;...&quot;&gt;`), e uma regex de atributo ingênua
+// comeria esse trecho — o post perderia exatamente o que ensina. Como só
+// olhamos dentro de `<...>` de verdade, texto escapado fica intocado.
+export function removerStyleInline(html) {
+  return String(html ?? '').replace(/<[a-zA-Z][^>]*>/g, (tag) =>
+    tag.replace(/\s+style\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ''));
+}
+
+export function montarItem(post) {
+  return `
+  <item>
+    <title>${xmlEscape(post.blog)} — ${xmlEscape(decodificarEntidadesHtml(post.title))}</title>
+    <link>${xmlEscape(post.link)}</link>
+    <guid isPermaLink="true">${xmlEscape(post.link)}</guid>
+    <pubDate>${post.date.toUTCString()}</pubDate>
+    <description><![CDATA[${escaparCdata(removerStyleInline(post.description))}]]></description>
+  </item>`;
+}
+
+export function montarFeed(posts, agora) {
+  const itens = posts.map((post) => montarItem(post)).join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${FEED_TITLE}</title>
+    <link>${SITE_URL}</link>
+    <atom:link href="${SITE_URL}/feed-entreblogs.xml" rel="self" type="application/rss+xml"/>
+    <description>${FEED_DESCRIPTION}</description>
+    <language>pt-br</language>
+    <lastBuildDate>${agora}</lastBuildDate>
+${itens}
+  </channel>
+</rss>`;
 }
 
 export async function main() {
@@ -131,37 +279,10 @@ export async function main() {
     })
   );
 
-  const todos = resultados
-    .flat()
-    .filter((p) => p.link)
-    .sort((a, b) => b.date - a.date);
-
+  const todos = ordenarPosts(resultados);
   console.log(`Total de posts coletados: ${todos.length}`);
 
-  const agora = new Date().toUTCString();
-  const itens = todos
-    .map((post) => `
-  <item>
-    <title>${xmlEscape(post.blog)} — ${xmlEscape(post.title)}</title>
-    <link>${xmlEscape(post.link)}</link>
-    <guid isPermaLink="true">${xmlEscape(post.link)}</guid>
-    <pubDate>${post.date.toUTCString()}</pubDate>
-    <description><![CDATA[${post.description}]]></description>
-  </item>`)
-    .join('\n');
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>${FEED_TITLE}</title>
-    <link>${SITE_URL}</link>
-    <atom:link href="${SITE_URL}/feed-entreblogs.xml" rel="self" type="application/rss+xml"/>
-    <description>${FEED_DESCRIPTION}</description>
-    <language>pt-br</language>
-    <lastBuildDate>${agora}</lastBuildDate>
-${itens}
-  </channel>
-</rss>`;
+  const xml = montarFeed(todos, new Date().toUTCString());
 
   const outputPath = path.join(__dirname, '..', 'feed-entreblogs.xml');
   fs.writeFileSync(outputPath, xml, 'utf8');

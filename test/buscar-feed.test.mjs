@@ -178,9 +178,11 @@ test('BF-16 o campo blog sai sempre vazio', async () => {
   assert.equal(posts[0].blog, '');
 });
 
-test('BF-17 pubDate que o Date nao entende vira Invalid Date', async () => {
-  // BUG-05: o toUTCString() do main() escreve a string literal "Invalid Date"
-  // no XML, o que nenhum leitor aceita como data.
+test('BF-17 pubDate que o Date nao entende cai para a epoca zero', async () => {
+  // BUG-05 corrigido. Antes a data saía Invalid Date e o toUTCString()
+  // escrevia a string literal "Invalid Date" no XML, que nenhum leitor
+  // aceita como data — e um item assim pode derrubar o parse do feed todo.
+  // Agora cai para a epoca zero, igual ao pubDate ausente do BF-11.
   const posts = await parse(rss(`
     <item>
       <title>Data torta</title>
@@ -188,8 +190,20 @@ test('BF-17 pubDate que o Date nao entende vira Invalid Date', async () => {
       <pubDate>ontem a tarde</pubDate>
     </item>`));
 
-  assert.ok(Number.isNaN(posts[0].date.getTime()));
-  assert.equal(posts[0].date.toUTCString(), 'Invalid Date');
+  assert.ok(!Number.isNaN(posts[0].date.getTime()), 'data invalida vazou');
+  assert.equal(posts[0].date.getTime(), 0);
+  assert.equal(posts[0].date.toUTCString(), 'Thu, 01 Jan 1970 00:00:00 GMT');
+});
+
+test('BF-20 updated invalido no Atom tambem cai para a epoca zero', async () => {
+  const posts = await parse(atom(`
+    <entry>
+      <title>Data torta</title>
+      <link rel="alternate" href="https://exemplo.com/a"/>
+      <updated>semana passada</updated>
+    </entry>`));
+
+  assert.equal(posts[0].date.getTime(), 0);
 });
 
 test('BF-18 entidade XML no titulo e decodificada pelo parser', async () => {

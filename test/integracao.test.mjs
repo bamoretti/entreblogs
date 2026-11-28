@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buscarFeed, xmlEscape } from '../scripts/gerar-feed-global.js';
+import { parseStringPromise } from 'xml2js';
+import { buscarFeed, xmlEscape, ordenarPosts, montarFeed } from '../scripts/gerar-feed-global.js';
 import { servidor, corpo } from './helpers/servidor.mjs';
 
 // Integração: roda a transformação real sobre respostas reais de feeds,
@@ -56,6 +57,21 @@ test('dudalog — 28 itens caem para 24 links distintos (BUG-02)', async () => {
   // mostra 1 e descarta 4. É o que o CT-03 cobra no documento final.
   const guids = new Set(changelog.map((p) => xmlEscape(p.link)));
   assert.equal(guids.size, 1);
+});
+
+test('dudalog — o pipeline derruba os 4 itens inúteis (BUG-02 corrigido)', async () => {
+  // buscarFeed continua devolvendo os 28 que o feed de origem traz; quem
+  // deduplica é o ordenarPosts, no caminho para o documento final.
+  const posts = await transformar('dudalog.rss.xml');
+  const finais = ordenarPosts([posts]);
+
+  assert.equal(posts.length, 28);
+  assert.equal(finais.length, 24);
+
+  const changelog = finais.filter((p) => p.link === 'https://dudalog.neocities.org/changelog/');
+  assert.equal(changelog.length, 1);
+  // Sobrou o mais recente dos 5.
+  assert.equal(changelog[0].date.toUTCString(), 'Tue, 17 Nov 2026 03:00:00 GMT');
 });
 
 test('dudalog — o feed pt-br ainda traz 4 posts em /en/', async () => {
@@ -172,7 +188,7 @@ test('luademarte — Feedburner serve feed de domínio diferente do blog', async
 
 test('todas as fixtures: nenhum post sai sem link ou sem título', async () => {
   const arquivos = fs.readdirSync(path.join(aqui, 'fixtures')).filter((f) => f.endsWith('.xml'));
-  assert.equal(arquivos.length, 7);
+  assert.equal(arquivos.length, 8);
 
   for (const arquivo of arquivos) {
     const posts = await transformar(arquivo);
@@ -187,14 +203,61 @@ test('todas as fixtures: nenhum post sai sem link ou sem título', async () => {
   }
 });
 
-test('todas as fixtures: nenhuma description contém ]]> (BUG-03)', async () => {
-  // Nenhum feed real do grupo dispara o bug hoje. Se um dia disparar,
-  // este teste avisa antes de o documento inteiro ficar inválido.
+test('todas as fixtures: o documento gerado sempre parseia', async () => {
+  // A invariante que de fato importa, e a mais forte que temos: qualquer feed
+  // real que entre tem que sair como documento bem-formado. Substituiu a
+  // sentinela anterior, que afirmava que nenhuma fixture continha ]]> — a
+  // fixture do igormedeiroz agora contém, de propósito.
   const arquivos = fs.readdirSync(path.join(aqui, 'fixtures')).filter((f) => f.endsWith('.xml'));
 
   for (const arquivo of arquivos) {
     const posts = await transformar(arquivo);
-    const quebram = posts.filter((p) => p.description.includes(']]>'));
-    assert.deepEqual(quebram, [], `${arquivo} tem description com ]]>`);
+    const xml = montarFeed(ordenarPosts([posts]), 'Sat, 28 Nov 2026 18:00:00 GMT');
+    const doc = await parseStringPromise(xml, { explicitArray: true });
+
+    assert.equal(
+      doc.rss.channel[0].item.length,
+      ordenarPosts([posts]).length,
+      `${arquivo} perdeu itens no documento`,
+    );
   }
+});
+
+test('igormedeiroz — o <script> com //]]> nao invalida mais o documento', async () => {
+  // Regressao do BUG-03 com o post real que derrubou o feed global em agosto
+  // de 2026 e motivou a remocao do blog no PR #4. O <script> do post usa o
+  // par //<![CDATA[ ... //]]> da convencao XHTML, e aquele ]]> fechava o
+  // CDATA do gerador antes da hora, corrompendo o XML a partir dali.
+  const posts = await transformar('igormedeiroz-script-cdata.atom.xml');
+
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].title, 'Coisas para se fazer quando não quero mexer no celular');
+  assert.ok(posts[0].description.includes(']]>'), 'a fixture perdeu o ]]> que da sentido ao teste');
+
+  // O documento montado a partir dele tem que continuar valido. Validacao com
+  // o proprio xml2js, que ja e dependencia: se ele parseia, esta bem-formado.
+  const xml = montarFeed(ordenarPosts([posts]), 'Sat, 28 Nov 2026 18:00:00 GMT');
+  const doc = await parseStringPromise(xml, { explicitArray: true });
+
+  assert.equal(doc.rss.channel[0].item.length, 1);
+
+  // O codigo do script sobrevive: o leitor junta os blocos de CDATA e recebe
+  // o conteudo original, incluindo o //]]> que causava o problema.
+  const descricao = doc.rss.channel[0].item[0].description[0];
+  assert.match(descricao, /btn\.addEventListener/);
+  assert.ok(descricao.includes(']]>'), 'o ]]> nao voltou intacto para o leitor');
+});
+
+test('igormedeiroz — o gerador antigo invalidaria o documento com esse post', async () => {
+  // Prova que a fixture ainda exerce o defeito: montada do jeito antigo, sem
+  // o escaparCdata, o documento nao parseia. Se este teste comecar a passar
+  // sem o escape, a fixture perdeu o caso e precisa ser recapturada.
+  const posts = await transformar('igormedeiroz-script-cdata.atom.xml');
+  const semEscape = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>x</title>
+  <item><title>t</title><link>https://x/</link>
+  <description><![CDATA[${posts[0].description}]]></description></item>
+</channel></rss>`;
+
+  await assert.rejects(() => parseStringPromise(semEscape, { explicitArray: true }));
 });

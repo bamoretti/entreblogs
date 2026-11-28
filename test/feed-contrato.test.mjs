@@ -42,25 +42,40 @@ test('CT-02 todo item tem os cinco campos obrigatorios', () => {
   assert.deepEqual(incompletos, [], `${incompletos.length} itens sem campo obrigatorio`);
 });
 
-test('CT-03 nenhum guid repetido', { todo: 'BUG-02 ainda nao corrigido' }, () => {
-  // VERMELHO — BUG-02. Leitor que deduplica por guid (Miniflux) descarta
-  // os repetidos, entao posts distintos com o mesmo link somem.
-  // Marcado como todo para nao bloquear a geracao do feed em producao.
-  // Ao corrigir o BUG-02, remova o { todo } e isso passa a ser gate de verdade.
+test('CT-03 nenhum guid repetido', () => {
+  // BUG-02 corrigido. Leitor que deduplica por guid (Miniflux) descartava
+  // os repetidos, entao o documento carregava itens que ninguem via.
   const vistos = new Set();
   const repetidos = guids.filter((g) => (vistos.has(g) ? true : (vistos.add(g), false)));
 
   assert.deepEqual(repetidos, [], `guids repetidos: ${[...new Set(repetidos)].join(', ')}`);
 });
 
-test('CT-04 nenhum titulo com escape duplo', { todo: 'BUG-01 ainda nao corrigido' }, () => {
-  // VERMELHO — BUG-01. O xmlEscape nao e idempotente, entao titulo que a
-  // origem ja entrega escapado aparece como &amp;amp; no leitor.
-  // Marcado como todo para nao bloquear a geracao do feed em producao.
-  // Ao corrigir o BUG-01, remova o { todo } e isso passa a ser gate de verdade.
-  const duplos = titulos.filter((t) => /&amp;(#\d+|[a-z]+);/i.test(t));
+test('CT-04 nenhum titulo escapa de novo uma entidade XML', () => {
+  // BUG-01 corrigido. Antes, titulo que a origem ja entregava escapado era
+  // escapado outra vez, e o leitor mostrava &amp; no lugar do &.
+  const duplos = titulos.filter((t) =>
+    /&amp;(amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);/i.test(t));
 
   assert.deepEqual(duplos, [], `${duplos.length} titulos com escape duplo`);
+});
+
+test('CT-11 nenhum titulo mostra entidade HTML crua ao leitor', () => {
+  // BUG-08 corrigido. A origem entrega &eacute;, &atilde;, &ccedil; no titulo.
+  // Essas entidades nao existem em XML, entao escapar e o certo para o
+  // documento valer — mas o leitor exibia "A culpa &eacute; sua" literal.
+  // Agora a entidade e decodificada para o caractere antes de escapar.
+  const cruas = titulos.filter((t) =>
+    /&amp;(?!amp;|lt;|gt;|quot;|apos;|#)[a-zA-Z][a-zA-Z\d]*;/.test(t));
+
+  assert.deepEqual(cruas, [], `${cruas.length} titulos com entidade HTML crua`);
+});
+
+test('CT-12 nenhuma description carrega style inline', () => {
+  // BUG-07, metade barata. Eram 39.138 ocorrencias e 1,98 MiB.
+  const comStyle = itens.filter((i) => /style\s*=/i.test(i));
+
+  assert.deepEqual(comStyle, [], `${comStyle.length} itens com style inline`);
 });
 
 test('CT-05 nenhum ]]> dentro de uma description', () => {
