@@ -9,7 +9,12 @@ import { parseStringPromise } from 'xml2js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // --- CONFIGURAÇÕES ---
-export const POSTS_POR_BLOG = 30;
+// Quantos posts recentes cada blog contribui para o feed global.
+// Era 30. Baixado para 10 em 2026-11-28 por causa do tamanho: o teto padrão
+// do Miniflux é 15 MiB e o feed estava em 11,8 MiB (79%), subindo sozinho
+// conforme blogs entram ou voltam do ar. É a alavanca que domina o tamanho —
+// com 119 blogs, cada post por blog custa cerca de 0,8 MiB no documento.
+export const POSTS_POR_BLOG = 10;
 export const SITE_URL = 'https://entreblogs.com.br';
 export const FEED_TITLE = 'Entreblogs';
 export const FEED_DESCRIPTION = 'Todas as postagens dos blogs participantes do Entreblogs';
