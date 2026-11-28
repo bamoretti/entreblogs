@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseStringPromise } from 'xml2js';
-import { buscarFeed, xmlEscape, ordenarPosts, montarFeed } from '../scripts/gerar-feed-global.js';
+import {
+  buscarFeed, xmlEscape, ordenarPosts, montarFeed, POSTS_POR_BLOG,
+} from '../scripts/gerar-feed-global.js';
 import { servidor, corpo } from './helpers/servidor.mjs';
 
 // Integração: roda a transformação real sobre respostas reais de feeds,
@@ -27,10 +29,28 @@ async function transformar(nome) {
   }
 }
 
+// Lê a fixture INTEIRA, sem o corte de POSTS_POR_BLOG, para os casos que ficam
+// além da janela. Desde que o corte baixou para 10, o link repetido do dudalog
+// (5 posts com o mesmo `/changelog/`) e os posts `/en/` dele não entram mais
+// nos 10 primeiros — mas o defeito que eles exercem continua possível em
+// qualquer blog cujo link repetido caia dentro da janela, então vale manter o
+// caso real coberto no seam do ordenarPosts.
+async function todosOsPostsDe(nome) {
+  const data = await parseStringPromise(fixture(nome), { explicitArray: true });
+  return (data.rss.channel[0].item || []).map((item) => ({
+    title: String(item.title?.[0] ?? ''),
+    link: String(item.link?.[0] ?? ''),
+    date: new Date(String(item.pubDate?.[0] ?? 0)),
+    description: String(item.description?.[0] ?? ''),
+    blog: 'dudalog',
+  }));
+}
+
 test('dudalog — RSS escrito à mão', async () => {
   const posts = await transformar('dudalog.rss.xml');
 
-  assert.equal(posts.length, 28);
+  // A fixture traz 28 itens; o corte de POSTS_POR_BLOG deixa passar 10.
+  assert.equal(posts.length, POSTS_POR_BLOG);
   assert.deepEqual(
     { title: posts[0].title, link: posts[0].link, data: posts[0].date.toUTCString() },
     {
@@ -43,8 +63,12 @@ test('dudalog — RSS escrito à mão', async () => {
   assert.equal(posts[1].link, 'https://dudalog.neocities.org/blog/estreito-da-escriba/');
 });
 
-test('dudalog — 28 itens caem para 24 links distintos (BUG-02)', async () => {
-  const posts = await transformar('dudalog.rss.xml');
+test('dudalog — 5 itens com o mesmo link geram o mesmo guid (BUG-02)', async () => {
+  // Lido sem o corte: desde que POSTS_POR_BLOG baixou para 10, o /changelog/
+  // repetido fica fora da janela. O caso real continua coberto aqui porque o
+  // defeito permanece possível em qualquer blog cujo link repetido caia dentro
+  // dos 10 — o dudalog só deixou de ser o exemplo que dispara na prática.
+  const posts = await todosOsPostsDe('dudalog.rss.xml');
   const distintos = new Set(posts.map((p) => p.link));
 
   assert.equal(posts.length, 28);
@@ -60,9 +84,7 @@ test('dudalog — 28 itens caem para 24 links distintos (BUG-02)', async () => {
 });
 
 test('dudalog — o pipeline derruba os 4 itens inúteis (BUG-02 corrigido)', async () => {
-  // buscarFeed continua devolvendo os 28 que o feed de origem traz; quem
-  // deduplica é o ordenarPosts, no caminho para o documento final.
-  const posts = await transformar('dudalog.rss.xml');
+  const posts = await todosOsPostsDe('dudalog.rss.xml');
   const finais = ordenarPosts([posts]);
 
   assert.equal(posts.length, 28);
@@ -74,13 +96,15 @@ test('dudalog — o pipeline derruba os 4 itens inúteis (BUG-02 corrigido)', as
   assert.equal(changelog[0].date.toUTCString(), 'Tue, 17 Nov 2026 03:00:00 GMT');
 });
 
-test('dudalog — o feed pt-br ainda traz 4 posts em /en/', async () => {
+test('dudalog — o feed pt-br traz 4 posts em /en/, todos fora da janela', async () => {
   // Não é bug nosso: o autor mantém posts antigos em inglês no feed principal.
-  // Fica fixado para ninguém "consertar" isso achando que é resto do /en/ antigo.
-  const posts = await transformar('dudalog.rss.xml');
-  const ingles = posts.filter((p) => p.link.includes('/en/'));
+  // Fica fixado para ninguém "consertar" isso achando que é resto do /en/ que
+  // removemos da URL do feed. Com o corte em 10 eles não chegam ao documento.
+  const todos = await todosOsPostsDe('dudalog.rss.xml');
+  const naJanela = await transformar('dudalog.rss.xml');
 
-  assert.equal(ingles.length, 4);
+  assert.equal(todos.filter((p) => p.link.includes('/en/')).length, 4);
+  assert.equal(naJanela.filter((p) => p.link.includes('/en/')).length, 0);
 });
 
 test('heyimbriel — Atom do Bear Blog', async () => {
@@ -150,7 +174,7 @@ test('erro418 — Atom do Blogger escolhe o rel=alternate', async () => {
   // Cada entrada do Blogger traz vários <link rel>: self, replies, edit, alternate.
   const posts = await transformar('erro418.blogger-atom.xml');
 
-  assert.equal(posts.length, 14);
+  assert.equal(posts.length, POSTS_POR_BLOG);
   assert.equal(posts[0].title, 'metaverse');
   assert.equal(posts[0].link, 'https://erro418.blogspot.com/2026/09/metaverse.html');
   assert.ok(!posts.some((p) => p.link.includes('/comments/')), 'pegou link de comentário');
@@ -167,7 +191,7 @@ test('erro418 — post editado depois usa a data de edição (BUG-06)', async ()
 test('oitonotedio — Blogger servido como RSS', async () => {
   const posts = await transformar('oitonotedio.blogger-rss.xml');
 
-  assert.equal(posts.length, 25);
+  assert.equal(posts.length, POSTS_POR_BLOG);
   assert.equal(
     posts[0].title,
     'Registros cotidianos de alguém que não consegue se organizar para dormir cedo',
@@ -179,7 +203,7 @@ test('oitonotedio — Blogger servido como RSS', async () => {
 test('luademarte — Feedburner serve feed de domínio diferente do blog', async () => {
   const posts = await transformar('luademarte.feedburner.xml');
 
-  assert.equal(posts.length, 25);
+  assert.equal(posts.length, POSTS_POR_BLOG);
   assert.equal(posts[0].title, 'Tem dia que é noite');
   // O link do post aponta para o blog, não para o feeds.feedburner.com.
   assert.equal(posts[0].link, 'http://marina-menezes.blogspot.com/2026/11/tem-dia-que-e-noite.html');

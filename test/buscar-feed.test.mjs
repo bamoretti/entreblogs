@@ -76,15 +76,20 @@ test('BF-05 erro de HTTP devolve lista vazia, sem lancar', async () => {
   }
 });
 
-test('BF-06 corta em POSTS_POR_BLOG itens', async () => {
+test('BF-06 corta em POSTS_POR_BLOG itens, pegando os primeiros', async () => {
   const muitos = Array.from({ length: 50 }, (_, i) =>
     `<item><title>Post ${i}</title><link>https://exemplo.com/${i}</link></item>`).join('');
   const posts = await parse(rss(muitos));
 
-  assert.equal(POSTS_POR_BLOG, 30);
-  assert.equal(posts.length, 30);
+  // O valor em si e decisao de produto, nao de implementacao: baixou de 30
+  // para 10 em 2026-11-28 por causa do tamanho do documento.
+  assert.equal(POSTS_POR_BLOG, 10);
+  assert.equal(posts.length, POSTS_POR_BLOG);
   assert.equal(posts[0].title, 'Post 0');
-  assert.equal(posts[29].title, 'Post 29');
+  assert.equal(posts[POSTS_POR_BLOG - 1].title, `Post ${POSTS_POR_BLOG - 1}`);
+  // Corta pela ordem em que o feed de origem entrega, que e do mais recente
+  // para o mais antigo em todos os geradores que o grupo usa.
+  assert.ok(!posts.some((p) => p.title === `Post ${POSTS_POR_BLOG}`));
 });
 
 test('BF-07 remove o DOCTYPE antes do parse', async () => {

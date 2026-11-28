@@ -174,7 +174,7 @@ Protege os campos que vão fora de CDATA: `title`, `link` e `guid`.
 | BF-03 | Formato não reconhecido → `[]` e avisa no log | OK |
 | BF-04 | XML malformado → `[]` e avisa | OK |
 | BF-05 | Erro de HTTP → `[]`, sem lançar | OK |
-| BF-06 | Corta em `POSTS_POR_BLOG` (30) itens por blog | OK |
+| BF-06 | Corta em `POSTS_POR_BLOG` (**10**) itens por blog, pela ordem que a origem entrega. Era 30; baixado em 2026-11-28 por causa do tamanho | OK |
 | BF-07 | Remove `<!DOCTYPE ...>` antes do parse | OK |
 | BF-08 | Remove `<!ENTITY ...>` antes do parse (evita expansão de entidade) | OK |
 | BF-09 | RSS: usa `<link>`; se vazio, cai para `<guid>` | OK |
@@ -271,7 +271,7 @@ local. Procedência e motivo de cada uma: `test/fixtures/README.md`.
 | BUG-04 | `location` relativo em redirect não era resolvido contra a URL de origem | FU-10, FU-12 | **corrigido** |
 | BUG-05 | `pubDate` inválido na origem virava a string `"Invalid Date"` no XML | BF-17, BF-20 | **corrigido** |
 | ~~BUG-06~~ | Atom usa `updated` em vez de `published`, então editar um post antigo o joga para o topo | BF-12, integração heyimbriel e erro418 | **não é defeito**: mantido por decisão de 2026-11-28, porque trocar reembaralharia o feed uma vez e remarcaria itens como não lidos |
-| BUG-07 | Nada limita o tamanho do documento; o teto padrão do Miniflux é 15 MiB | CT-06, CT-12, RS-01…RS-12 | **parcial**: `style` inline removido, feed de 13,39 → 11,41 MiB (89,2% → 76,1%). Nenhum limite rígido ainda |
+| BUG-07 | Nada limitava o tamanho do documento; o teto padrão do Miniflux é 15 MiB | CT-06, CT-12, RS-01…RS-12, BF-06 | **endereçado**: `style` inline removido e `POSTS_POR_BLOG` de 30 → 10. Feed de 13,39 → **6,55 MiB (43,6% do teto)** |
 | BUG-08 | A origem entrega entidade HTML no título (`&eacute;`, `&atilde;`, `&ccedil;`). Elas não existem em XML, então escapar é o certo para o documento valer — mas o leitor exibia o texto literal `A culpa &eacute; sua` | CT-11, DE-01…DE-07, MI-07, MI-08 | **corrigido** |
 
 ### BUG-08 — descoberto ao regenerar o feed
@@ -308,11 +308,38 @@ justamente as que destruíram o texto de 5 posts de tutorial no patch de
 terceiro que avaliamos, porque eram tutoriais cujo conteúdo **era** o trecho
 de `<script>`/`<style>`. Não foram aplicadas.
 
-**Ainda não existe limite rígido de tamanho.** O feed volta a crescer sozinho:
-na regeneração anterior ele subiu 0,24 MiB só porque blogs que estavam fora do
-ar voltaram. As alavancas que sobram mexem no que o assinante vê, então ficam
-para decisão: baixar `POSTS_POR_BLOG` de 30, truncar description em N
-caracteres, ou limitar por data.
+### BUG-07 — `POSTS_POR_BLOG` de 30 para 10 (2026-11-28)
+
+A segunda alavanca, e a que domina o tamanho: com 119 blogs, cada post por blog
+custa cerca de 0,8 MiB no documento. Medido na regeneração:
+
+| | cap 30 | cap 10 |
+|---|---|---|
+| tamanho | 11,84 MiB | **6,55 MiB** |
+| itens | 1.821 | 1.006 |
+| % do teto de 15 MiB | 79,0% | **43,6%** |
+| blogs representados | 107 | 108 |
+
+Redução de 5,30 MiB (44,7%). **46 dos 107 blogs não perderam nada**, porque já
+tinham 10 posts ou menos no feed; 61 tiveram o histórico encurtado.
+
+Comparação que motivou a escolha do valor:
+
+| Feed | tamanho | itens | bytes/item |
+|---|---|---|---|
+| Bear Blog (discover, pt) | 0,09 MiB | 20 | 4.819 |
+| Lerama | 0,42 MiB | 20 | 22.044 |
+| Entreblogs, cap 10 | 6,55 MiB | 1.006 | 6.822 |
+
+Os dois feeds vizinhos entregam 20 itens. Mesmo com cap 10 o Entreblogs entrega
+50× mais, porque agrega 119 blogs em vez de uma janela de "o que saiu agora".
+
+**Continua sem limite rígido.** O corte é por blog, não no documento, então o
+tamanho ainda sobe conforme a comunidade cresce — só muito mais devagar. A
+alavanca que sobra é truncar description: o maior item do feed tem 124.502
+bytes, mais que o dobro do maior item do Lerama, então existe uma cauda de
+posts gigantes que um teto por item resolveria sem mexer em quantos posts
+aparecem.
 
 Fora da lista, por não serem defeito do nosso código: os 4 posts `/en/` no feed do
 dudalog (escolha do autor) e o 403 do `inteligencianatural.social.br` para o IP do
