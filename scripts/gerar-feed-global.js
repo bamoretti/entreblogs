@@ -28,7 +28,9 @@ export function fetchUrl(url, redirects = 0) {
       timeout: TIMEOUT_MS,
     }, (res) => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
-        return resolve(fetchUrl(res.headers.location, redirects + 1));
+        // O location pode ser relativo (RFC 7231), e o http.get exige URL
+        // absoluta. Sem resolver contra a origem, o blog saía do feed calado.
+        return resolve(fetchUrl(new URL(res.headers.location, url).href, redirects + 1));
       }
       if (res.statusCode !== 200) {
         res.resume();
@@ -66,6 +68,16 @@ export function getLink(val) {
   return getText(val);
 }
 
+// Data que a origem não entrega, ou entrega num formato que o Date não lê,
+// cai para a época zero — o mesmo tratamento do campo ausente. Deixar passar
+// uma data inválida fazia o toUTCString() escrever a string literal
+// "Invalid Date" no XML, que nenhum leitor aceita como data.
+export function lerData(valor) {
+  if (!valor) return new Date(0);
+  const d = new Date(getText(valor));
+  return Number.isNaN(d.getTime()) ? new Date(0) : d;
+}
+
 export async function buscarFeed(url) {
   try {
     const xml = await fetchUrl(url);
@@ -81,7 +93,7 @@ export async function buscarFeed(url) {
       return items.slice(0, POSTS_POR_BLOG).map((item) => ({
         title: getText(item.title),
         link: getText(item.link) || getText(item.guid),
-        date: item.pubDate ? new Date(getText(item.pubDate)) : new Date(0),
+        date: lerData(item.pubDate),
         description: getText(item['content:encoded']) || getText(item.description),
         blog: '',
       }));
@@ -93,7 +105,7 @@ export async function buscarFeed(url) {
       return entries.slice(0, POSTS_POR_BLOG).map((entry) => ({
         title: getText(entry.title),
         link: getLink(entry.link),
-        date: entry.updated ? new Date(getText(entry.updated)) : new Date(0),
+        date: lerData(entry.updated),
         description: getText(entry.content) || getText(entry.summary),
         blog: '',
       }));
