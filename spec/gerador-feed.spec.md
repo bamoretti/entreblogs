@@ -172,7 +172,7 @@ Protege os campos que vão fora de CDATA: `title`, `link` e `guid`.
 | BF-09 | RSS: usa `<link>`; se vazio, cai para `<guid>` | OK |
 | BF-10 | RSS: `content:encoded` tem precedência sobre `<description>` | OK |
 | BF-11 | RSS: sem `<pubDate>` a data vira época zero (1970), e o post vai para o fim da ordenação em vez de ser descartado | QUIRK |
-| BF-12 | Atom: usa `<updated>` e **ignora `<published>`** | BUG-06 |
+| BF-12 | Atom: usa `<updated>` e **ignora `<published>`**, então post antigo editado sobe para o topo. **Decidido em 2026-11-28: manter assim.** Trocar para `published` reembaralharia o feed uma vez e remarcaria itens como não lidos em alguns leitores | decisão |
 | BF-13 | Atom: `<content>` tem precedência sobre `<summary>` | OK |
 | BF-14 | Atom: sem `<updated>` a data vira época zero | QUIRK |
 | BF-15 | `channel` sem nenhum `item` → `[]` | OK |
@@ -230,7 +230,7 @@ local. Procedência e motivo de cada uma: `test/fixtures/README.md`.
 | BUG-03 | `]]>` na description encerra o CDATA antes da hora e invalida o documento inteiro | CT-05, integração (sentinelas) | nenhuma ocorrência hoje | **alta** se ocorrer |
 | BUG-04 | `location` relativo em redirect não é resolvido contra a URL de origem | FU-10 | — | baixa |
 | BUG-05 | `pubDate` inválido na origem vira a string `"Invalid Date"` no XML | BF-17 | nenhuma ocorrência hoje | média se ocorrer |
-| BUG-06 | Atom usa `updated` em vez de `published`, então editar um post antigo o joga para o topo | BF-12, integração heyimbriel e erro418 | 2 casos reais nas fixtures | baixa |
+| ~~BUG-06~~ | Atom usa `updated` em vez de `published`, então editar um post antigo o joga para o topo | BF-12, integração heyimbriel e erro418 | 2 casos reais nas fixtures | **não é defeito: comportamento mantido por decisão de 2026-11-28** |
 | BUG-07 | Nada limita o tamanho do documento; o teto padrão do Miniflux é 15 MiB | CT-06 | 13,16 MiB = 87,7% do teto | **alta**, crescente |
 
 Fora da lista, por não serem defeito do nosso código: os 4 posts `/en/` no feed do

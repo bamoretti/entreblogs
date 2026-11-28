@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buscarFeed, xmlEscape } from '../scripts/gerar-feed-global.js';
+import { buscarFeed, xmlEscape, ordenarPosts } from '../scripts/gerar-feed-global.js';
 import { servidor, corpo } from './helpers/servidor.mjs';
 
 // Integração: roda a transformação real sobre respostas reais de feeds,
@@ -56,6 +56,21 @@ test('dudalog — 28 itens caem para 24 links distintos (BUG-02)', async () => {
   // mostra 1 e descarta 4. É o que o CT-03 cobra no documento final.
   const guids = new Set(changelog.map((p) => xmlEscape(p.link)));
   assert.equal(guids.size, 1);
+});
+
+test('dudalog — o pipeline derruba os 4 itens inúteis (BUG-02 corrigido)', async () => {
+  // buscarFeed continua devolvendo os 28 que o feed de origem traz; quem
+  // deduplica é o ordenarPosts, no caminho para o documento final.
+  const posts = await transformar('dudalog.rss.xml');
+  const finais = ordenarPosts([posts]);
+
+  assert.equal(posts.length, 28);
+  assert.equal(finais.length, 24);
+
+  const changelog = finais.filter((p) => p.link === 'https://dudalog.neocities.org/changelog/');
+  assert.equal(changelog.length, 1);
+  // Sobrou o mais recente dos 5.
+  assert.equal(changelog[0].date.toUTCString(), 'Tue, 17 Nov 2026 03:00:00 GMT');
 });
 
 test('dudalog — o feed pt-br ainda traz 4 posts em /en/', async () => {

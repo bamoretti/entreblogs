@@ -116,13 +116,25 @@ export function xmlEscape(str) {
     .replace(/'/g, '&apos;');
 }
 
-// Junta as listas de cada blog numa só, descarta post sem link e ordena
-// do mais recente para o mais antigo.
+// Junta as listas de cada blog numa só, descarta post sem link, ordena do mais
+// recente para o mais antigo e deixa um item por link.
+//
+// A deduplicação vem depois da ordenação de propósito: assim o que sobra de um
+// link repetido é sempre a ocorrência mais recente. Descartar aqui é melhor que
+// gerar guid sintético — guid sintético faria o leitor exibir N entradas
+// idênticas, pior do que exibir uma.
 export function ordenarPosts(listas) {
+  const vistos = new Set();
+
   return listas
     .flat()
     .filter((p) => p.link)
-    .sort((a, b) => b.date - a.date);
+    .sort((a, b) => b.date - a.date)
+    .filter((p) => {
+      if (vistos.has(p.link)) return false;
+      vistos.add(p.link);
+      return true;
+    });
 }
 
 // Dentro de CDATA, a sequência ]]> encerra o bloco — um único ]]> no corpo de

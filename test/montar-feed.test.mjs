@@ -17,17 +17,22 @@ const post = (over = {}) => ({
   ...over,
 });
 
+// Nos testes de junção e ordenação os links têm que ser distintos, senão a
+// deduplicação do OP-05 entra em cena e colapsa os posts.
 test('OP-01 junta as listas de todos os blogs numa só', () => {
-  const r = ordenarPosts([[post({ title: 'a' })], [post({ title: 'b' })]]);
+  const r = ordenarPosts([
+    [post({ title: 'a', link: 'https://exemplo.com/a' })],
+    [post({ title: 'b', link: 'https://exemplo.com/b' })],
+  ]);
 
   assert.equal(r.length, 2);
 });
 
 test('OP-02 ordena do mais recente para o mais antigo', () => {
   const r = ordenarPosts([[
-    post({ title: 'meio', date: new Date('2026-06-01T00:00:00Z') }),
-    post({ title: 'antigo', date: new Date('2020-01-01T00:00:00Z') }),
-    post({ title: 'novo', date: new Date('2026-11-01T00:00:00Z') }),
+    post({ title: 'meio', link: 'https://exemplo.com/m', date: new Date('2026-06-01T00:00:00Z') }),
+    post({ title: 'antigo', link: 'https://exemplo.com/a', date: new Date('2020-01-01T00:00:00Z') }),
+    post({ title: 'novo', link: 'https://exemplo.com/n', date: new Date('2026-11-01T00:00:00Z') }),
   ]]);
 
   assert.deepEqual(r.map((p) => p.title), ['novo', 'meio', 'antigo']);
@@ -35,7 +40,7 @@ test('OP-02 ordena do mais recente para o mais antigo', () => {
 
 test('OP-03 descarta post sem link', () => {
   const r = ordenarPosts([[
-    post({ title: 'fica' }),
+    post({ title: 'fica', link: 'https://exemplo.com/fica' }),
     post({ title: 'sai', link: '' }),
   ]]);
 
@@ -45,6 +50,40 @@ test('OP-03 descarta post sem link', () => {
 test('OP-04 lista vazia devolve lista vazia', () => {
   assert.deepEqual(ordenarPosts([]), []);
   assert.deepEqual(ordenarPosts([[], []]), []);
+});
+
+test('OP-05 link repetido entra uma vez só, mantendo o mais recente', () => {
+  // BUG-02. O /changelog/ do dudalog aparece 5x com o mesmo link, e os 5
+  // geravam <guid> idêntico. Leitor que deduplica por guid (Miniflux) mostra
+  // 1 e descarta 4 — então a saída tem 4 itens que nenhum leitor usa.
+  // Descartar aqui é melhor que inventar guid sintético: guid sintético faria
+  // o leitor exibir 5 entradas idênticas, que é pior do que mostrar 1.
+  const r = ordenarPosts([[
+    post({ title: 'antigo', link: 'https://exemplo.com/a', date: new Date('2026-01-01T00:00:00Z') }),
+    post({ title: 'recente', link: 'https://exemplo.com/a', date: new Date('2026-11-01T00:00:00Z') }),
+    post({ title: 'outro', link: 'https://exemplo.com/b', date: new Date('2026-06-01T00:00:00Z') }),
+  ]]);
+
+  assert.deepEqual(r.map((p) => p.title), ['recente', 'outro']);
+});
+
+test('OP-06 link repetido entre blogs diferentes também cai para um', () => {
+  const r = ordenarPosts([
+    [post({ blog: 'Um', link: 'https://exemplo.com/a' })],
+    [post({ blog: 'Dois', link: 'https://exemplo.com/a' })],
+  ]);
+
+  assert.equal(r.length, 1);
+});
+
+test('OP-07 links distintos não são afetados pela deduplicação', () => {
+  const r = ordenarPosts([[
+    post({ link: 'https://exemplo.com/1' }),
+    post({ link: 'https://exemplo.com/2' }),
+    post({ link: 'https://exemplo.com/3' }),
+  ]]);
+
+  assert.equal(r.length, 3);
 });
 
 test('MI-01 o item sai no formato exato do feed publicado', () => {
