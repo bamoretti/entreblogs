@@ -9,14 +9,14 @@ import { parseStringPromise } from 'xml2js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // --- CONFIGURAÇÕES ---
-const POSTS_POR_BLOG = 30;
-const SITE_URL = 'https://entreblogs.com.br';
-const FEED_TITLE = 'Entreblogs';
-const FEED_DESCRIPTION = 'Todas as postagens dos blogs participantes do Entreblogs';
-const TIMEOUT_MS = 20000;
-const USER_AGENT = 'Mozilla/5.0 (compatible; Entreblogs/1.0; +https://entreblogs.com.br)';
+export const POSTS_POR_BLOG = 30;
+export const SITE_URL = 'https://entreblogs.com.br';
+export const FEED_TITLE = 'Entreblogs';
+export const FEED_DESCRIPTION = 'Todas as postagens dos blogs participantes do Entreblogs';
+export const TIMEOUT_MS = 20000;
+export const USER_AGENT = 'Mozilla/5.0 (compatible; Entreblogs/1.0; +https://entreblogs.com.br)';
 
-function fetchUrl(url, redirects = 0) {
+export function fetchUrl(url, redirects = 0) {
   return new Promise((resolve, reject) => {
     if (redirects > 5) return reject(new Error('Too many redirects'));
     const lib = url.startsWith('https') ? https : http;
@@ -44,7 +44,7 @@ function fetchUrl(url, redirects = 0) {
   });
 }
 
-function getText(val) {
+export function getText(val) {
   if (!val) return '';
   if (typeof val === 'string') return val;
   if (Array.isArray(val)) return getText(val[0]);
@@ -52,7 +52,7 @@ function getText(val) {
   return String(val);
 }
 
-function getLink(val) {
+export function getLink(val) {
   if (!val) return '';
   if (typeof val === 'string') return val;
   if (Array.isArray(val)) {
@@ -66,7 +66,7 @@ function getLink(val) {
   return getText(val);
 }
 
-async function buscarFeed(url) {
+export async function buscarFeed(url) {
   try {
     const xml = await fetchUrl(url);
     // Remove DOCTYPE e entidades externas que causam o entity expansion error
@@ -107,7 +107,7 @@ async function buscarFeed(url) {
   }
 }
 
-function xmlEscape(str) {
+export function xmlEscape(str) {
   return String(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -116,7 +116,7 @@ function xmlEscape(str) {
     .replace(/'/g, '&apos;');
 }
 
-async function main() {
+export async function main() {
   const ymlPath = path.join(__dirname, '..', '_data', 'participantes.yml');
   const participantes = yaml.load(fs.readFileSync(ymlPath, 'utf8'));
 
@@ -168,4 +168,19 @@ ${itens}
   console.log(`Feed global gerado em: ${outputPath}`);
 }
 
-main();
+// Só executa ao ser chamado direto (`node scripts/gerar-feed-global.js`).
+// Ao ser importado por um teste, o módulo apenas expõe as funções.
+// Compara pelo caminho real: o import.meta.url já vem com symlink resolvido,
+// então comparar com o argv[1] cru falharia se o checkout estivesse sob symlink.
+function executadoDiretamente() {
+  const alvo = process.argv[1];
+  if (!alvo) return false;
+  const esteArquivo = fileURLToPath(import.meta.url);
+  try {
+    return fs.realpathSync(path.resolve(alvo)) === fs.realpathSync(esteArquivo);
+  } catch {
+    return path.resolve(alvo) === esteArquivo;
+  }
+}
+
+if (executadoDiretamente()) main();

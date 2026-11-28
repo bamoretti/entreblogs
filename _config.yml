@@ -21,3 +21,11 @@ defaults:
 exclude:
 - README.md
 - LICENSE.md
+# Ferramental do gerador de feed: não faz parte do site publicado.
+# Sem isso o Jekyll copiaria as fixtures de teste (1,1 MB de conteúdo de
+# blogs de terceiros) para entreblogs.com.br/test/fixtures/.
+- spec/
+- test/
+- node_modules/
+- package.json
+- package-lock.json
