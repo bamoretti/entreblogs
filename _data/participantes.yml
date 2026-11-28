@@ -6,6 +6,11 @@
 #   feed: "https://exemplo.com/feed"
 #   added: "2025-03-22"
 
+- blog: "Histórico Infame"
+  url: "https://www.igormedeiroz.com/blog"
+  feed: "https://www.igormedeiroz.com/feeds/posts/default"
+  added: "2026-08-03"
+
 - blog: "mrclmlt"
   url: "https://mrclmlt.com.br/"
   feed: "https://mrclmlt.com.br/feed.xml"

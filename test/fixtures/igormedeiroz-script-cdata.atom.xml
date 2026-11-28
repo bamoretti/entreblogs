@@ -1,0 +1,234 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Fixture de regressao do BUG-03. Entry real do blog Historico Infame
+     (igormedeiroz.com) que invalidou o feed global inteiro em agosto de 2026
+     e motivou a remocao do blog no PR #4: o <script> do post traz o par
+     //<![CDATA[ ... //]]> da convencao XHTML, e o ]]> fechava o CDATA do
+     gerador antes da hora. Capturada em 2026-11-28 de
+     https://www.igormedeiroz.com/feeds/posts/default?max-results=500
+     O post ja saiu da janela dos 25 mais recentes do feed, entao esta copia
+     e a unica forma de manter o caso coberto. -->
+<feed xmlns='http://www.w3.org/2005/Atom' xmlns:openSearch='http://a9.com/-/spec/opensearchrss/1.0/' xmlns:blogger='http://schemas.google.com/blogger/2008' xmlns:georss='http://www.georss.org/georss' xmlns:gd="http://schemas.google.com/g/2005" xmlns:thr='http://purl.org/syndication/thread/1.0'>
+<title type='text'>Igor Medeiroz</title>
+<entry><id>tag:blogger.com,1999:blog-7884095782081920739.post-1436270924211025349</id><published>2026-08-11T05:49:06.961-03:00</published><updated>2026-08-11T06:10:10.463-03:00</updated><category scheme="http://www.blogger.com/atom/ns#" term="listas"/><category scheme="http://www.blogger.com/atom/ns#" term="＊"/><title type='text'>Coisas para se fazer quando não quero mexer no celular</title><content type='html'>&lt;ol style=&quot;text-align: left;&quot;&gt;&lt;li&gt;Escrever meus livrinhos;&lt;/li&gt;&lt;li&gt;Fazer uma zine;&lt;/li&gt;&lt;li&gt;Criar um poster;&lt;/li&gt;&lt;li&gt;Olhar fotos antigas e fazer montagens&lt;span style=&quot;caret-color: rgba(0, 0, 0, 0);&quot;&gt;;&lt;/span&gt;&lt;/li&gt;&lt;li&gt;Desenhar&lt;span style=&quot;caret-color: rgba(0, 0, 0, 0);&quot;&gt;;&lt;/span&gt;&lt;/li&gt;&lt;li&gt;Desenhos de observação&lt;span style=&quot;caret-color: rgba(0, 0, 0, 0);&quot;&gt;;&lt;/span&gt;&lt;/li&gt;&lt;li&gt;Ler;&lt;/li&gt;&lt;li&gt;Fotografar;&lt;/li&gt;&lt;li&gt;Passear com Adele;&lt;/li&gt;&lt;li&gt;Cozinhar alguma receita;&lt;/li&gt;&lt;li&gt;Cuidar das plantas;&lt;/li&gt;&lt;li&gt;Fazer um novo terrário;&lt;/li&gt;&lt;li&gt;Aprender lettering;&lt;/li&gt;&lt;li&gt;Cerâmica;&lt;/li&gt;&lt;li&gt;Costurar;&lt;/li&gt;&lt;li&gt;Restaurar/personalizar objetos antigos;&lt;/li&gt;&lt;li&gt;Tocar algum instrumento;&lt;/li&gt;&lt;li&gt;Ir em um museu;&lt;/li&gt;&lt;li&gt;Aprender sobre história mundo.&lt;/li&gt;&lt;li&gt;Aprender sobre história da arte.&lt;/li&gt;&lt;/ol&gt;
+
+&lt;!--=========================================================
+     SORTEADOR
+     Cole logo a seguir a lista, na vista HTML do Blogger.
+     Ele lê sozinho os itens da lista que estiver imediatamente
+     acima — não é preciso repetir nada aqui.
+
+     Para mexer: bloco CONFIG, no início do JavaScript.
+     =========================================================--&gt;
+
+&lt;style&gt;
+.sorteio{
+  --sorteio-espera: 1400;   /* so informativo: o tempo real esta no JS */
+
+  margin:28px 0;
+  padding:22px;
+  background:var(--cor-superficie, #fafafa);
+  border:1px solid var(--cor-borda, #ececec);
+  border-radius:3px;
+  font-family:var(--fonte-base, monospace);
+  text-align:center;
+}
+
+.sorteio-visor{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:64px;
+  margin:0 0 16px;
+  padding:0 6px;
+  font-size:17px;
+  line-height:1.45;
+  color:var(--cor-titulo, #111);
+}
+
+/* Enquanto roda, o texto fica esbatido e sem transicao, para o
+   sorteio parecer rapido em vez de arrastado. */
+.sorteio.a-rodar .sorteio-visor{
+  opacity:.45;
+  font-style:italic;
+}
+
+.sorteio-visor.vazio{
+  font-size:13px;
+  font-style:italic;
+  color:var(--cor-texto-suave, #8c8c8c);
+}
+
+.sorteio-btn{
+  padding:11px 22px;
+  background:transparent;
+  border:1px solid var(--cor-borda, #ececec);
+  border-radius:3px;
+  font-family:inherit;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--cor-texto-suave, #8c8c8c);
+  cursor:pointer;
+  transition:background .18s ease, color .18s ease, border-color .18s ease;
+}
+.sorteio-btn:hover:not(:disabled){
+  background:var(--cor-titulo, #111);
+  border-color:var(--cor-titulo, #111);
+  color:var(--cor-contraste, #fff);
+}
+.sorteio-btn:focus-visible{
+  outline:2px solid var(--cor-link-hover, #111);
+  outline-offset:2px;
+}
+.sorteio-btn:disabled{ opacity:.5; cursor:default; }
+
+.sorteio-nota{
+  margin:12px 0 0;
+  font-size:10px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--cor-texto-suave, #8c8c8c);
+}
+
+@media (prefers-reduced-motion: reduce){
+  .sorteio-btn{ transition:none; }
+}
+&lt;/style&gt;
+
+
+&lt;div class=&quot;sorteio&quot; id=&quot;sorteio&quot;&gt;
+  &lt;div aria-live=&quot;polite&quot; class=&quot;sorteio-visor vazio&quot; id=&quot;sorteioVisor&quot;&gt;
+    e agora, o que fazer?
+  &lt;/div&gt;
+  &lt;button class=&quot;sorteio-btn&quot; id=&quot;sorteioBtn&quot; type=&quot;button&quot;&gt;Sortear&lt;/button&gt;
+  &lt;p class=&quot;sorteio-nota&quot; id=&quot;sorteioNota&quot;&gt;&lt;/p&gt;
+&lt;/div&gt;
+
+
+&lt;script&gt;
+//&lt;![CDATA[
+(function () {
+  &quot;use strict&quot;;
+
+  /* =======================================================
+     CONFIG
+     ======================================================= */
+  var DURACAO   = 1300;   // quanto tempo o sorteio roda, em ms
+  var INICIAL   = 60;     // intervalo entre trocas no inicio, em ms
+  var FINAL     = 260;    // intervalo no fim (vai abrandando)
+  var SEM_REPETIR = true; // nao repete enquanto nao sairem todos
+
+  var caixa = document.getElementById(&quot;sorteio&quot;);
+  var visor = document.getElementById(&quot;sorteioVisor&quot;);
+  var btn   = document.getElementById(&quot;sorteioBtn&quot;);
+  var nota  = document.getElementById(&quot;sorteioNota&quot;);
+  if (!caixa || !visor || !btn) return;
+
+  /* =======================================================
+     ENCONTRAR A LISTA
+     Procura a ultima lista que aparece antes deste bloco.
+     Assim nao e preciso escrever os itens duas vezes.
+     ======================================================= */
+  function acharLista() {
+    var listas = document.querySelectorAll(&quot;ol, ul&quot;);
+    var escolhida = null;
+
+    for (var i = 0; i &lt; listas.length; i++) {
+      var l = listas[i];
+      if (caixa.contains(l)) continue;                    // ignora a propria caixa
+      if (l.closest(&quot;.sorteio&quot;)) continue;
+      // Position 2 = a lista vem antes do bloco no documento.
+      if (caixa.compareDocumentPosition(l) &amp; Node.DOCUMENT_POSITION_PRECEDING) {
+        escolhida = l;
+      }
+    }
+    return escolhida;
+  }
+
+  function lerItens(lista) {
+    if (!lista) return [];
+    return [].slice.call(lista.children)
+      .filter(function (li) { return li.tagName === &quot;LI&quot;; })
+      .map(function (li) {
+        // Tira o ponto e virgula ou ponto final do fim.
+        return li.textContent.replace(/\s+/g, &quot; &quot;).trim().replace(/[;.]+$/, &quot;&quot;);
+      })
+      .filter(function (t) { return t.length &gt; 0; });
+  }
+
+  var itens = lerItens(acharLista());
+
+  if (!itens.length) {
+    visor.textContent = &quot;Não encontrei nenhuma lista acima deste bloco.&quot;;
+    btn.disabled = true;
+    return;
+  }
+
+  /* =======================================================
+     SORTEIO
+     ======================================================= */
+  var restantes = itens.slice();
+  var aRodar = false;
+
+  function tirarUm() {
+    if (!SEM_REPETIR) {
+      return itens[Math.floor(Math.random() * itens.length)];
+    }
+    if (!restantes.length) restantes = itens.slice();   // recomeca a volta
+    var i = Math.floor(Math.random() * restantes.length);
+    return restantes.splice(i, 1)[0];
+  }
+
+  function atualizarNota() {
+    if (!nota) return;
+    if (!SEM_REPETIR) { nota.textContent = itens.length + &quot; opções&quot;; return; }
+    var saidos = itens.length - restantes.length;
+    nota.textContent = saidos + &quot; de &quot; + itens.length + &quot; já sorteados&quot;;
+  }
+
+  function sortear() {
+    if (aRodar) return;
+    aRodar = true;
+    btn.disabled = true;
+    caixa.classList.add(&quot;a-rodar&quot;);
+    visor.classList.remove(&quot;vazio&quot;);
+
+    var resultado = tirarUm();
+    var inicio = Date.now();
+
+    // Quem pediu menos animacoes no sistema recebe so o resultado.
+    var reduzir = window.matchMedia &amp;&amp;
+                  window.matchMedia(&quot;(prefers-reduced-motion: reduce)&quot;).matches;
+    if (reduzir) { terminar(resultado); return; }
+
+    (function passo() {
+      var decorrido = Date.now() - inicio;
+
+      if (decorrido &gt;= DURACAO) { terminar(resultado); return; }
+
+      // Mostra um item qualquer, so para dar a sensacao de sorteio.
+      visor.textContent = itens[Math.floor(Math.random() * itens.length)];
+
+      // O intervalo cresce ao longo do tempo: comeca rapido, abranda.
+      var progresso = decorrido / DURACAO;
+      var intervalo = INICIAL + (FINAL - INICIAL) * progresso * progresso;
+      setTimeout(passo, intervalo);
+    })();
+  }
+
+  function terminar(resultado) {
+    caixa.classList.remove(&quot;a-rodar&quot;);
+    visor.textContent = resultado;
+    atualizarNota();
+    btn.disabled = false;
+    btn.textContent = &quot;Sortear outra vez&quot;;
+    aRodar = false;
+  }
+
+  btn.addEventListener(&quot;click&quot;, sortear);
+  atualizarNota();
+})();
+//]]&gt;
+&lt;/script&gt;</content><link rel='replies' type='application/atom+xml' href='https://www.igormedeiroz.com/feeds/1436270924211025349/comments/default' title='Postar comentários'/><link rel='replies' type='text/html' href='https://www.igormedeiroz.com/2026/08/hobbies.html#comment-form' title='11 Comentários'/><link rel='edit' type='application/atom+xml' href='https://www.blogger.com/feeds/7884095782081920739/posts/default/1436270924211025349'/><link rel='self' type='application/atom+xml' href='https://www.blogger.com/feeds/7884095782081920739/posts/default/1436270924211025349'/><link rel='alternate' type='text/html' href='https://www.igormedeiroz.com/2026/08/hobbies.html' title='Coisas para se fazer quando não quero mexer no celular'/><author><name>igor medeiroz</name><uri>http://www.blogger.com/profile/04498089424871083689</uri><email>noreply@blogger.com</email><gd:image rel='http://schemas.google.com/g/2005#thumbnail' width='32' height='32' src='//blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEimpBBTaTDVJq4L1hl7QXAAyxxLKWcGe0OMW9Mo5VgFzHDa_13RkKIKTBV4v6uaXuGWG3X4G7AHD0HwMFcOCLyYiu10Ik21tfBxRbOfFxoZhBbD0RO6YyHkIEmLK587pZWpTwHHPdvHhmswRdvGeon-vRef2r_7X1fefR54GoytZY795Q/s220/1604403059596.jpg'/></author><thr:total>11</thr:total></entry>
+</feed>

@@ -256,8 +256,10 @@ local. Procedência e motivo de cada uma: `test/fixtures/README.md`.
 | `erro418` editado | `published` 10:38 vs `updated` 14:30 → usa o 14:30 (BUG-06) |
 | `oitonotedio` | mesma origem Blogger servida como RSS via `?alt=rss` |
 | `luademarte` | Feedburner: feed num domínio, links do post em outro |
+| `igormedeiroz` | **o BUG-03 com dado real**: o post que invalidou o feed global em agosto de 2026 e motivou a remoção do blog no PR #4. Uma entrada só, recortada do feed completo, porque o post já saiu da janela dos 25 mais recentes |
+| `igormedeiroz` antigo | monta o documento do jeito antigo, sem `escaparCdata`, e exige que **falhe** no parse. É a trava que garante que a fixture ainda exerce o defeito |
 | todas | nenhum post sem link, sem título ou com data inválida |
-| todas | nenhuma description contém `]]>` (sentinela do BUG-03) |
+| todas | o documento gerado sempre parseia, e sem perder item |
 
 ## 10. Defeitos
 
@@ -265,7 +267,7 @@ local. Procedência e motivo de cada uma: `test/fixtures/README.md`.
 |---|---|---|---|
 | BUG-01 | `xmlEscape` não era idempotente, então título que já vinha escapado da origem era escapado de novo | XE-08, XE-12, XE-14, CT-04 | **corrigido** |
 | BUG-02 | Dois posts com o mesmo `link` geravam `<guid>` idêntico; leitor que deduplica por guid descartava os repetidos | OP-05, OP-06, integração dudalog, CT-03 | **corrigido** |
-| BUG-03 | `]]>` na description encerrava o CDATA antes da hora e invalidava o documento inteiro | MI-05, MI-06, EC-01…EC-04, CT-05 | **corrigido** |
+| BUG-03 | `]]>` na description encerrava o CDATA antes da hora e invalidava o documento inteiro | MI-05, MI-06, EC-01…EC-04, CT-05, integração igormedeiroz | **corrigido**, e validado contra o post real que derrubou o feed em agosto de 2026 |
 | BUG-04 | `location` relativo em redirect não era resolvido contra a URL de origem | FU-10, FU-12 | **corrigido** |
 | BUG-05 | `pubDate` inválido na origem virava a string `"Invalid Date"` no XML | BF-17, BF-20 | **corrigido** |
 | ~~BUG-06~~ | Atom usa `updated` em vez de `published`, então editar um post antigo o joga para o topo | BF-12, integração heyimbriel e erro418 | **não é defeito**: mantido por decisão de 2026-11-28, porque trocar reembaralharia o feed uma vez e remarcaria itens como não lidos |
