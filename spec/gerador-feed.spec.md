@@ -19,15 +19,12 @@ TESTE_LENTO=1 npm test   # inclui o FU-11, que leva 20s
 | Contrato do documento | `test/feed-contrato.test.mjs` |
 | Integração com feeds reais | `test/integracao.test.mjs` + `test/fixtures/` |
 
-Estado em 2026-11-28: **115 verdes, 2 `todo`, 1 pulado (FU-11), 0 falhas**.
+Estado em 2026-11-28: **117 verdes, 1 `todo` (CT-11), 1 pulado (FU-11), 0 falhas**.
 
-Cinco dos sete defeitos catalogados estão corrigidos (BUG-01 a BUG-05). O BUG-06
-virou decisão de manter o comportamento, e o BUG-07 segue aberto.
-
-Os dois `todo` são o CT-03 e o CT-04. **Já estão corrigidos no gerador**, mas eles
-medem o `feed-entreblogs.xml` versionado, que só muda quando o workflow regenera
-— então seguem vermelhos até o próximo ciclo. Depois disso, remover o `{ todo }`
-e eles passam a reprovar de verdade.
+Cinco dos oito defeitos catalogados estão corrigidos (BUG-01 a BUG-05), e o feed
+foi regenerado para confirmar cada um contra os 118 blogs reais. O BUG-06 virou
+decisão de manter o comportamento. Seguem abertos o BUG-07 (tamanho) e o BUG-08
+(entidade HTML em título), este último descoberto na regeneração.
 
 ### Como a CI usa isso
 
@@ -226,14 +223,15 @@ Roda sobre o `feed-entreblogs.xml` versionado, não sobre a rede.
 |---|---|---|
 | CT-01 | CDATA e `<item>` balanceados, declaração XML e `</rss>` no lugar | passa |
 | CT-02 | Todo `<item>` tem title, link, guid, pubDate e description | passa |
-| CT-03 | `<guid>` único no feed | **corrigido no gerador**; segue `todo` até o próximo ciclo regenerar o feed publicado |
-| CT-04 | Nenhum título com escape duplo | **corrigido no gerador**; segue `todo` até o próximo ciclo regenerar o feed publicado |
+| CT-03 | `<guid>` único no feed | passa (era BUG-02) |
+| CT-04 | Nenhum título escapa de novo uma entidade XML | passa (era BUG-01) |
 | CT-05 | Nenhum `]]>` dentro de CDATA | passa (latente) |
 | CT-06 | Documento abaixo de 15 MiB | passa a 87,7% (13,16 MiB) |
 | CT-07 | Todo `<link>` é http(s) absoluto | passa |
 | CT-08 | Todo `<pubDate>` é data válida | passa |
 | CT-09 | Itens em ordem decrescente de data | passa |
 | CT-10 | O canal declara título, link, idioma e `rel="self"` | passa |
+| CT-11 | Nenhum título mostra entidade HTML crua ao leitor | **falha (`todo`)** — 8 títulos, BUG-08 |
 
 ## 9. Integração com feeds reais
 
@@ -268,7 +266,20 @@ local. Procedência e motivo de cada uma: `test/fixtures/README.md`.
 | BUG-04 | `location` relativo em redirect não era resolvido contra a URL de origem | FU-10, FU-12 | **corrigido** |
 | BUG-05 | `pubDate` inválido na origem virava a string `"Invalid Date"` no XML | BF-17, BF-20 | **corrigido** |
 | ~~BUG-06~~ | Atom usa `updated` em vez de `published`, então editar um post antigo o joga para o topo | BF-12, integração heyimbriel e erro418 | **não é defeito**: mantido por decisão de 2026-11-28, porque trocar reembaralharia o feed uma vez e remarcaria itens como não lidos |
-| BUG-07 | Nada limita o tamanho do documento; o teto padrão do Miniflux é 15 MiB e o feed está em 13,16 MiB (87,7%) | CT-06 | **aberto**, aguardando decisão |
+| BUG-07 | Nada limita o tamanho do documento; o teto padrão do Miniflux é 15 MiB e o feed está em **13,39 MiB (89,3%)** | CT-06 | **aberto**, aguardando decisão |
+| BUG-08 | A origem entrega entidade HTML no título (`&eacute;`, `&atilde;`, `&ccedil;`). Elas não existem em XML, então escapar é o certo para o documento valer — mas o leitor exibe o texto literal `A culpa &eacute; sua` em vez de `A culpa é sua` | CT-11 | **aberto** |
+
+### BUG-08 — descoberto ao regenerar o feed
+
+Não é regressão do BUG-01: o `xmlEscape` antigo e o novo produzem saída
+**idêntica** para `&eacute;`. Os 8 títulos só apareceram porque o blog Pouco
+Genial (Tumblr) estava fora do ar no ciclo anterior e voltou.
+
+A correção é decodificar a entidade para o caractere **antes** de escapar, e
+apenas para caractere que não seja markup — nunca produzir `< > & " '` a partir
+de um decode. Essa restrição é o que separa a correção do erro que comeu o
+conteúdo de 5 posts no patch de terceiro que avaliamos, onde decodificar
+`&amp;` antes de `&lt;` transformava texto escapado em tag de verdade.
 
 ### BUG-07 — medição das alavancas
 
