@@ -4,6 +4,10 @@ on:
   push:
     paths:
       - '_data/participantes.yml'
+      # Sem isto, mudança na lógica do gerador não regenerava o feed, e o
+      # arquivo publicado ficava desatualizado até o próximo cron — foi o que
+      # aconteceu no PR #9, que baixou o POSTS_POR_BLOG de 30 para 10.
+      - 'scripts/gerar-feed-global.js'
   schedule:
     - cron: '0 */4 * * *'
   workflow_dispatch:
