@@ -116,6 +116,43 @@ export function xmlEscape(str) {
     .replace(/'/g, '&apos;');
 }
 
+// Junta as listas de cada blog numa só, descarta post sem link e ordena
+// do mais recente para o mais antigo.
+export function ordenarPosts(listas) {
+  return listas
+    .flat()
+    .filter((p) => p.link)
+    .sort((a, b) => b.date - a.date);
+}
+
+export function montarItem(post) {
+  return `
+  <item>
+    <title>${xmlEscape(post.blog)} — ${xmlEscape(post.title)}</title>
+    <link>${xmlEscape(post.link)}</link>
+    <guid isPermaLink="true">${xmlEscape(post.link)}</guid>
+    <pubDate>${post.date.toUTCString()}</pubDate>
+    <description><![CDATA[${post.description}]]></description>
+  </item>`;
+}
+
+export function montarFeed(posts, agora) {
+  const itens = posts.map((post) => montarItem(post)).join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${FEED_TITLE}</title>
+    <link>${SITE_URL}</link>
+    <atom:link href="${SITE_URL}/feed-entreblogs.xml" rel="self" type="application/rss+xml"/>
+    <description>${FEED_DESCRIPTION}</description>
+    <language>pt-br</language>
+    <lastBuildDate>${agora}</lastBuildDate>
+${itens}
+  </channel>
+</rss>`;
+}
+
 export async function main() {
   const ymlPath = path.join(__dirname, '..', '_data', 'participantes.yml');
   const participantes = yaml.load(fs.readFileSync(ymlPath, 'utf8'));
@@ -131,37 +168,10 @@ export async function main() {
     })
   );
 
-  const todos = resultados
-    .flat()
-    .filter((p) => p.link)
-    .sort((a, b) => b.date - a.date);
-
+  const todos = ordenarPosts(resultados);
   console.log(`Total de posts coletados: ${todos.length}`);
 
-  const agora = new Date().toUTCString();
-  const itens = todos
-    .map((post) => `
-  <item>
-    <title>${xmlEscape(post.blog)} — ${xmlEscape(post.title)}</title>
-    <link>${xmlEscape(post.link)}</link>
-    <guid isPermaLink="true">${xmlEscape(post.link)}</guid>
-    <pubDate>${post.date.toUTCString()}</pubDate>
-    <description><![CDATA[${post.description}]]></description>
-  </item>`)
-    .join('\n');
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>${FEED_TITLE}</title>
-    <link>${SITE_URL}</link>
-    <atom:link href="${SITE_URL}/feed-entreblogs.xml" rel="self" type="application/rss+xml"/>
-    <description>${FEED_DESCRIPTION}</description>
-    <language>pt-br</language>
-    <lastBuildDate>${agora}</lastBuildDate>
-${itens}
-  </channel>
-</rss>`;
+  const xml = montarFeed(todos, new Date().toUTCString());
 
   const outputPath = path.join(__dirname, '..', 'feed-entreblogs.xml');
   fs.writeFileSync(outputPath, xml, 'utf8');
