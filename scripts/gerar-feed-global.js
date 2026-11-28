@@ -119,9 +119,23 @@ export async function buscarFeed(url) {
   }
 }
 
+// Escapa os cinco caracteres que o XML reserva, sem escapar de novo o que já
+// vinha escapado da origem — senão `&amp;` sai `&amp;amp;` e o leitor mostra
+// "&amp;" no lugar do "&".
+//
+// Só o `&` precisa de cuidado: escapar `<` ou `"` duas vezes é impossível,
+// porque depois da primeira passada o caractere já não está mais ali. Então
+// a regra é uma só: troca `&` por `&amp;` apenas quando ele NÃO abre uma
+// entidade que o XML aceita. Nada é decodificado em momento algum, e é isso
+// que evita o erro clássico de transformar `&amp;lt;script&amp;gt;` em markup.
+//
+// A lista de aceitas é curta de propósito: o XML predefine exatamente cinco
+// entidades nomeadas, mais as referências numéricas. Qualquer outra — `&nbsp;`,
+// `&mdash;`, `&naoexiste;` — é entidade indefinida e invalidaria o documento,
+// então leva `&amp;` e aparece literal para o leitor.
 export function xmlEscape(str) {
   return String(str)
-    .replace(/&/g, '&amp;')
+    .replace(/&(?!#\d+;|#x[\da-fA-F]+;|amp;|lt;|gt;|quot;|apos;)/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
