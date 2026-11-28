@@ -125,6 +125,14 @@ export function ordenarPosts(listas) {
     .sort((a, b) => b.date - a.date);
 }
 
+// Dentro de CDATA, a sequência ]]> encerra o bloco — um único ]]> no corpo de
+// um post invalidaria o documento inteiro. A saída padrão é fechar o bloco
+// antes do >, emitir o > num bloco novo e seguir: o leitor junta os blocos e
+// recebe o texto original de volta, sem perder nada.
+export function escaparCdata(texto) {
+  return String(texto ?? '').replaceAll(']]>', ']]]]><![CDATA[>');
+}
+
 export function montarItem(post) {
   return `
   <item>
@@ -132,7 +140,7 @@ export function montarItem(post) {
     <link>${xmlEscape(post.link)}</link>
     <guid isPermaLink="true">${xmlEscape(post.link)}</guid>
     <pubDate>${post.date.toUTCString()}</pubDate>
-    <description><![CDATA[${post.description}]]></description>
+    <description><![CDATA[${escaparCdata(post.description)}]]></description>
   </item>`;
 }
 

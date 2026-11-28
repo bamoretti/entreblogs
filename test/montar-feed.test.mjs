@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ordenarPosts, montarItem, montarFeed } from '../scripts/gerar-feed-global.js';
+import { ordenarPosts, montarItem, montarFeed, escaparCdata } from '../scripts/gerar-feed-global.js';
 
 // Montagem do documento, extraída do main() para ficar testável.
 // Ver spec/gerador-feed.spec.md seção 7.
@@ -85,6 +85,27 @@ test('MI-04 a description vai dentro de CDATA, com o HTML intacto', () => {
   assert.match(xml, /<description><!\[CDATA\[<p>html & cia<\/p>\]\]><\/description>/);
 });
 
+test('EC-01 texto sem ]]> passa intacto', () => {
+  assert.equal(escaparCdata('<p>normal & cia</p>'), '<p>normal & cia</p>');
+});
+
+test('EC-02 cada ]]> é dividido em dois blocos de CDATA', () => {
+  assert.equal(escaparCdata('a]]>b'), 'a]]]]><![CDATA[>b');
+});
+
+test('EC-03 várias ocorrências são todas tratadas', () => {
+  const r = escaparCdata(']]>x]]>y]]>');
+
+  assert.equal((r.match(/\]\]>/g) || []).length, 3, 'um fechamento por bloco aberto');
+  assert.equal((r.match(/<!\[CDATA\[/g) || []).length, 3);
+});
+
+test('EC-04 vazio, null e undefined viram string vazia', () => {
+  assert.equal(escaparCdata(''), '');
+  assert.equal(escaparCdata(null), '');
+  assert.equal(escaparCdata(undefined), '');
+});
+
 test('MF-01 o documento sai no formato exato do feed publicado', () => {
   assert.equal(
     montarFeed([post()], 'Fri, 27 Nov 2026 18:00:00 GMT'),
@@ -115,6 +136,26 @@ test('MF-02 vários itens são separados por uma linha em branco', () => {
 
   assert.match(xml, /<\/item>\n\n  <item>/);
   assert.equal((xml.match(/<item>/g) || []).length, 2);
+});
+
+test('MI-05 ]]> na description não encerra o CDATA antes da hora', () => {
+  // BUG-03. Um único ]]> no corpo de um post invalida o documento inteiro
+  // para todo leitor, não só o item afetado.
+  const xml = montarItem(post({ description: 'código: if (a[b[c]]>d) {}' }));
+
+  const fechamentos = (xml.match(/\]\]>/g) || []).length;
+  const aberturas = (xml.match(/<!\[CDATA\[/g) || []).length;
+  assert.equal(fechamentos, aberturas, 'CDATA desbalanceado: o ]]> do corpo vazou');
+});
+
+test('MI-06 o texto do post sobrevive ao escape do ]]>', () => {
+  // Corrigir o BUG-03 não pode comer o conteúdo: o leitor tem que continuar
+  // vendo o texto original depois de juntar os blocos de CDATA.
+  const original = 'código: if (a[b[c]]>d) {}';
+  const xml = montarItem(post({ description: original }));
+
+  const partes = [...xml.matchAll(/<!\[CDATA\[([\s\S]*?)\]\]>/g)].map((m) => m[1]);
+  assert.equal(partes.join(''), original);
 });
 
 test('MF-03 feed sem nenhum post continua sendo documento válido', () => {
