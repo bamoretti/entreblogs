@@ -11,7 +11,8 @@ O intuito desse projeto, _além de manter a blogosfera viva_, é criar um espaç
 
 **Como funciona?**
 + ✷ **Temas** mensais: geralmente são postados dentro do mês, mas não é regra;
-+ ✷ **Clube de leitura**: para debater no seu blog, no grupo e/ou em encontros online mensais.
++ ✷ **Clube de leitura**: para debater no seu blog, no grupo e/ou em encontros online mensais;
++ ✷ As participações acontecem quando você quiser e puder, não precisar ser manter ativo todo o mês.
 
 _Fique a vontade para explorar o site e ver quais temas e livros já tivemos por aqui._
   
