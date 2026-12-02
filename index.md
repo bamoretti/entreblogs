@@ -10,14 +10,13 @@ description: Um espaço para compartilhar perspectivas sobre os mesmos temas, ca
 O intuito desse projeto ⭐ _além de manter a blogosfera viva_ ⭐ é criar um espaço aonde você se sinta confortável para conversar e participar sem cobrança.  
 
 **Como funciona?**
-+ Tema mensal;  
-+ Clube do livro mensal;
-+ Participação dos temas e leituras que quiser, quando puder.
-
++ ✷ **Temas** mensais: geralmente são postados dentro do mês, mas não é regra;
++ ✷ **Clube de leitura**: para debater no seu blog, no grupo e/ou em encontros online mensais.
+  
 **Quer participar?**  
 <blockquote class="fleabag"> Só enviar um e-mail para <a href="mailto:coletivoentreblogs@gmail.com?subject=Também quero participar da comunidade">coletivoentreblogs@gmail.com</a> que disponibilizaremos o link da nossa comunidade para você.</blockquote>
 
-+ 🪴 [Sinta-se a vontade também para participar da nossa tag entreblogs]({{ site.baseurl }}/extras/por-tras-do-blog/)
++ ✷ [TAG Entreblogs, sinta-se a vontade para participar.]({{ site.baseurl }}/extras/por-tras-do-blog/)
 
 <br>
 <h2>IDEALIZADORES</h2>
