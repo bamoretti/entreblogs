@@ -432,8 +432,10 @@ description: Temas que já passaram pela blogagem.
 }
 </style>
 <script>
+
 /* =====================================================
    ENTREBLOGS — TEMAS E TAGS
+   Cache local com atualização em segundo plano
 ===================================================== */
 
 
@@ -447,6 +449,7 @@ const URL_DADOS =
 const URL_DESCRICOES =
   "https://temas.coletivoentreblogs.workers.dev/descricoes.json";
 
+// Tempo de validade do cache: 30 minutos
 const CACHE_TIME = 1000 * 60 * 30;
 
 let TEMAS = [];
@@ -467,17 +470,24 @@ function getCache(url) {
 
     if (!cache) return null;
 
-    const resultado = JSON.parse(cache);
-
-    if (Date.now() - resultado.time > CACHE_TIME) {
-      return null;
-    }
-
-    return resultado.data;
+    return JSON.parse(cache);
 
   } catch {
+
     return null;
+
   }
+
+}
+
+
+function cacheValido(cache) {
+
+  if (!cache || !cache.time || cache.data === undefined) {
+    return false;
+  }
+
+  return Date.now() - cache.time < CACHE_TIME;
 
 }
 
@@ -490,7 +500,7 @@ function setCache(url, data) {
       url,
       JSON.stringify({
         time: Date.now(),
-        data
+        data: data
       })
     );
 
@@ -538,8 +548,6 @@ async function buscarJSON(url) {
 
   }
 
-  setCache(url, dados);
-
   return dados;
 
 }
@@ -565,6 +573,21 @@ function obterLista(json) {
 
   if (Array.isArray(json.temas)) {
     return json.temas;
+  }
+
+  // Também aceita um único registo como objeto.
+  if (
+    json &&
+    typeof json === "object" &&
+    (
+      json.codigo ||
+      json.CÓDIGO ||
+      json["CÓDIGO"] ||
+      json.tema ||
+      json["TEMA PRINCIPAL"]
+    )
+  ) {
+    return [json];
   }
 
   return [];
@@ -729,19 +752,7 @@ function ehTag(texto) {
 
   if (!valor) return false;
 
-  /*
-    Reconhece exemplos como:
-
-    #000 – TAG – POR TRÁS DO BLOG
-    TAG – POR TRÁS DO BLOG
-    TAG - POR TRÁS DO BLOG
-    TAG — POR TRÁS DO BLOG
-
-    Também reconhece TAG no início do título,
-    mesmo que não tenha código.
-  */
-
-	return /\bTAG\b/i.test(valor);
+  return /\bTAG\b/i.test(valor);
 
 }
 
@@ -832,7 +843,7 @@ function prepararDados(jsonDados, jsonDescricoes) {
 
 
     // Criar grupo caso o código não exista
-    // em descrições.json.
+    // em descricoes.json.
 
     if (!grupo) {
 
@@ -881,11 +892,11 @@ function prepararDados(jsonDados, jsonDescricoes) {
     grupo.posts.push({
 
       titulo: normalizarTexto(
-  post.titulo?.trim() ||
-  post.TITULO?.trim() ||
-  post.title?.trim() ||
-  post.blog?.trim() ||
-  "Publicação sem título"
+        post.titulo?.trim() ||
+        post.TITULO?.trim() ||
+        post.title?.trim() ||
+        post.blog?.trim() ||
+        "Publicação sem título"
       ),
 
       blog: normalizarTexto(post.blog),
@@ -971,15 +982,6 @@ function prepararDados(jsonDados, jsonDescricoes) {
   console.log("Total de grupos:", lista.length);
   console.log("Temas:", TEMAS.length);
   console.log("Tags:", TAGS.length);
-
-  console.table(
-    lista.map(grupo => ({
-      codigo: grupo.codigo,
-      titulo: grupo.titulo,
-      categoria: grupo.tag ? "TAG" : "TEMA",
-      data: grupo.data
-    }))
-  );
 
 }
 
@@ -1161,7 +1163,8 @@ function renderizar() {
 
     subtitulo.className = "entreblogs-secao-subtitulo";
 
-    subtitulo.textContent = "Está sem ideias? Desbloqueie a criatividade com alguma das nossas tags.";
+    subtitulo.textContent =
+      "Está sem ideias? Desbloqueie a criatividade com alguma das nossas tags.";
 
 
     tituloTags.appendChild(subtitulo);
@@ -1281,7 +1284,7 @@ function abrirPopup(grupo, atualizarURL = false) {
       // O título do link vem da coluna "titulo".
 
       link.textContent =
-        post.titulo || "Publicação sem título";
+        post.titulo || post.blog || "Publicação sem título";
 
 
       // O destino vem da coluna "url".
@@ -1305,13 +1308,13 @@ function abrirPopup(grupo, atualizarURL = false) {
 
         } else {
 
-          li.textContent = post.titulo;
+          li.textContent = post.titulo || post.blog;
 
         }
 
       } catch {
 
-        li.textContent = post.titulo;
+        li.textContent = post.titulo || post.blog;
 
       }
 
@@ -1423,7 +1426,6 @@ function verificarHash() {
     codigo.replace(/^#/, "")
   );
 
-
   if (!elemento) return;
 
 
@@ -1467,7 +1469,64 @@ window.addEventListener("hashchange", () => {
 
 
 /* =====================================================
-   18. INICIALIZAÇÃO
+   18. ATUALIZAR CACHE EM SEGUNDO PLANO
+===================================================== */
+
+async function atualizarCache() {
+
+  try {
+
+    console.log(
+      "EntreBlogs: a atualizar dados em segundo plano..."
+    );
+
+    // Buscar os dois ficheiros em simultâneo.
+
+    const [novosDados, novasDescricoes] = await Promise.all([
+
+      buscarJSON(URL_DADOS),
+
+      buscarJSON(URL_DESCRICOES)
+
+    ]);
+
+
+    // Guardar apenas depois de ambos carregarem corretamente.
+
+    setCache(URL_DADOS, novosDados);
+
+    setCache(URL_DESCRICOES, novasDescricoes);
+
+
+    console.log(
+      "EntreBlogs: cache atualizado com sucesso."
+    );
+
+
+    return {
+
+      dados: novosDados,
+
+      descricoes: novasDescricoes
+
+    };
+
+  } catch (erro) {
+
+    console.warn(
+      "EntreBlogs: falha na atualização do cache.",
+      erro
+    );
+
+    return null;
+
+  }
+
+}
+
+
+/* =====================================================
+   19. INICIALIZAÇÃO
 ===================================================== */
 
 async function iniciarTemas() {
@@ -1477,6 +1536,8 @@ async function iniciarTemas() {
   );
 
 
+  // Recuperar cache, mesmo que esteja expirado.
+
   const cacheDados = getCache(URL_DADOS);
 
   const cacheDescricoes = getCache(URL_DESCRICOES);
@@ -1484,51 +1545,48 @@ async function iniciarTemas() {
 
   const possuiCache =
     cacheDados !== null &&
-    cacheDescricoes !== null;
+    cacheDescricoes !== null &&
+    cacheDados.data !== undefined &&
+    cacheDescricoes.data !== undefined;
 
 
   /* -------------------------------------------------
-     PRIMEIRA VISITA
+     PRIMEIRA VISITA: SEM CACHE
   ------------------------------------------------- */
 
   if (!possuiCache) {
 
-    try {
-
-      const [dados, descricoes] = await Promise.all([
-
-        buscarJSON(URL_DADOS),
-
-        buscarJSON(URL_DESCRICOES)
-
-      ]);
+    container.innerHTML = `
+      <div class="entreblogs-loading">
+        A carregar temas...
+      </div>
+    `;
 
 
-      prepararDados(
-        dados,
-        descricoes
-      );
+    const resultado = await atualizarCache();
 
 
-      renderizar();
-
-
-    } catch (erro) {
-
-      console.error(
-        "ERRO AO CARREGAR TEMAS:",
-        erro
-      );
+    if (!resultado) {
 
       container.innerHTML = `
         <div class="entreblogs-loading">
           Não foi possível carregar os temas.
           <br>
-          ${erro.message}
+          Tenta novamente mais tarde.
         </div>
       `;
 
+      return;
+
     }
+
+
+    prepararDados(
+      resultado.dados,
+      resultado.descricoes
+    );
+
+    renderizar();
 
     return;
 
@@ -1540,45 +1598,65 @@ async function iniciarTemas() {
   ------------------------------------------------- */
 
   prepararDados(
-    cacheDados,
-    cacheDescricoes
+    cacheDados.data,
+    cacheDescricoes.data
   );
 
   renderizar();
 
 
   /* -------------------------------------------------
-     ATUALIZAR EM SEGUNDO PLANO
+     VERIFICAR VALIDADE DO CACHE
   ------------------------------------------------- */
 
-  Promise.all([
+  const cacheAtualizadoEm = Math.min(
+    cacheDados.time,
+    cacheDescricoes.time
+  );
 
-    buscarJSON(URL_DADOS),
+  const cacheExpirado =
+    Date.now() - cacheAtualizadoEm >= CACHE_TIME;
 
-    buscarJSON(URL_DESCRICOES)
 
-  ])
+  /* -------------------------------------------------
+     CACHE VÁLIDO: NÃO FAZER NOVAS CONSULTAS
+  ------------------------------------------------- */
 
-  .then(([novosDados, novasDescricoes]) => {
+  if (!cacheExpirado) {
+
+    console.log(
+      "EntreBlogs: cache válido. Nenhuma atualização necessária."
+    );
+
+    return;
+
+  }
+
+
+  /* -------------------------------------------------
+     CACHE EXPIRADO: ATUALIZAR EM BACKGROUND
+  ------------------------------------------------- */
+
+  atualizarCache().then(resultado => {
+
+    if (!resultado) return;
+
+
+    // Atualizar os dados internos.
 
     prepararDados(
-      novosDados,
-      novasDescricoes
+      resultado.dados,
+      resultado.descricoes
     );
+
+
+    // Atualizar a página com os novos dados.
 
     renderizar();
 
+
     console.log(
-      "EntreBlogs: dados atualizados em segundo plano."
-    );
-
-  })
-
-  .catch(erro => {
-
-    console.warn(
-      "Falha na atualização em segundo plano:",
-      erro
+      "EntreBlogs: página atualizada com os novos dados."
     );
 
   });
@@ -1587,8 +1665,9 @@ async function iniciarTemas() {
 
 
 /* =====================================================
-   19. EXECUTAR
+   20. EXECUTAR
 ===================================================== */
 
 iniciarTemas();
+
 </script>
