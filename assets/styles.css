@@ -429,9 +429,7 @@ figcaption {
  display: block;
 }
 
-ul {
- list-style: none;
-}
+
 /* FINAL estilos gerais */
 
 /* INÍCIO impede que blocos de código quebrem o layout no mobile */
