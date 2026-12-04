@@ -1,519 +1,1595 @@
 ---
 layout: default
-title: Temas
+title: Temas & Tags
 description: Temas que já passaram pela blogagem.
 ---
+
 <div id="entreblogs-lista">
   <div class="entreblogs-loading">
-    Carregando temas...
+    A carregar temas...
   </div>
 </div>
 
+<!-- POPUP -->
+<div id="entreblogs-popup" class="entreblogs-popup" aria-hidden="true">
+
+  <div class="entreblogs-popup-fundo"></div>
+
+  <div
+    class="entreblogs-popup-conteudo"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="entreblogs-popup-titulo"
+  >
+
+    <button
+      class="entreblogs-popup-fechar"
+      type="button"
+      aria-label="Fechar"
+    >
+      ×
+    </button>
+
+    <div
+      id="entreblogs-popup-codigo"
+      class="entreblogs-popup-codigo"
+    ></div>
+
+    <h2 id="entreblogs-popup-titulo"></h2>
+
+    <div
+      id="entreblogs-popup-descricao"
+      class="entreblogs-popup-descricao"
+    ></div>
+
+    <div class="entreblogs-popup-separador"></div>
+
+    <h3>Publicações da comunidade</h3>
+
+    <ul
+      id="entreblogs-popup-posts"
+      class="entreblogs-popup-posts"
+    ></ul>
+
+  </div>
+</div>
+
+
 <style>
-/* =======================
-   CSS (inalterado)
-======================= */
+/* =====================================================
+   ESTRUTURA GERAL
+===================================================== */
+
+#entreblogs-lista {
+  width: 100%;
+}
+
+.entreblogs-secao {
+  width: 100%;
+  margin-bottom: 30px;
+}
+
+
+/* =====================================================
+   TÍTULOS DAS SECÇÕES
+===================================================== */
+
+.entreblogs-secao-titulo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 25px 0 15px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--cor-moldura, #b99b6b);
+  text-align: left;
+  font-size: 1.3rem;
+}
+
+.entreblogs-secao-subtitulo {
+  display: block;
+  margin-top: 4px;
+  font-size: .75rem;
+  font-weight: normal;
+  opacity: .6;
+}
+
+
+/* =====================================================
+   DIVISOR ENTRE TEMAS E TAGS
+===================================================== */
+
+.entreblogs-divisor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin: 40px 0;
+  color: var(--cor-moldura, #b99b6b);
+  font-size: 1.3rem;
+}
+
+.entreblogs-divisor::before,
+.entreblogs-divisor::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--cor-moldura, #b99b6b);
+  opacity: .6;
+}
+
+
+/* =====================================================
+   CARTÕES
+===================================================== */
 
 .entreblogs-tema {
+  position: relative;
+  width: 100%;
   margin-bottom: 12px;
   border: 1px solid #ddd;
   border-radius: 10px;
   overflow: hidden;
   background: #fff;
+  transition:
+    transform .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease;
 }
 
-.entreblogs-header {
-  cursor: pointer;
-  padding: 12px 16px;
-  font-weight: 600;
-  list-style: none;
-  display: flex;
-  gap: 10px;
+.entreblogs-tema:hover {
+  transform: translateY(-3px);
+  border-color: var(--cor-moldura, #b99b6b);
+  box-shadow: 0 5px 16px rgba(0,0,0,.10);
+}
+
+.entreblogs-tema-botao {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.entreblogs-header::-webkit-details-marker {
+.entreblogs-tema-data {
+  font-size: .85rem;
+  white-space: nowrap;
+  opacity: .65;
+}
+
+.entreblogs-tema-nome {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.entreblogs-tema-codigo {
+  font-size: .85rem;
+  opacity: .55;
+  white-space: nowrap;
+}
+
+
+/* =====================================================
+   TEMAS DO MÊS ATUAL
+===================================================== */
+
+.entreblogs-tema-atual {
+  border: 2px solid var(--cor-moldura, #b99b6b);
+  background: color-mix(
+    in srgb,
+    var(--cor-moldura, #b99b6b) 10%,
+    white
+  );
+}
+
+.entreblogs-tema-atual .entreblogs-tema-nome::after {
+  content: "TEMA ATUAL";
+  display: inline-block;
+  margin-left: 10px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--cor-moldura, #b99b6b);
+  color: white;
+  font-size: .6rem;
+  vertical-align: middle;
+  letter-spacing: .04em;
+}
+
+
+/* =====================================================
+   SECÇÃO DE TAGS
+===================================================== */
+
+.entreblogs-tags {
+  padding: 20px;
+  border: 1px dashed var(--cor-moldura, #b99b6b);
+  border-radius: 12px;
+  background: rgba(0,0,0,.025);
+}
+
+.entreblogs-tags .entreblogs-secao-titulo {
+  margin-top: 5px;
+}
+
+.entreblogs-tag {
+  border-style: dashed;
+  background: rgba(255,255,255,.8);
+}
+
+.entreblogs-tag .entreblogs-tema-nome::before {
+  content: "TAG";
+  display: inline-block;
+  margin-right: 8px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgba(0,0,0,.08);
+  font-size: .65rem;
+  letter-spacing: .05em;
+}
+
+
+/* =====================================================
+   DESTAQUE DE ÂNCORA
+===================================================== */
+
+.entreblogs-tema-destaque {
+  animation: entreblogs-destaque 1.5s ease;
+}
+
+@keyframes entreblogs-destaque {
+  0%, 100% {
+    box-shadow: 0 0 0 rgba(0,0,0,0);
+  }
+
+  30% {
+    box-shadow: 0 0 0 5px color-mix(
+      in srgb,
+      var(--cor-moldura, #b99b6b) 35%,
+      transparent
+    );
+  }
+}
+
+
+/* =====================================================
+   POPUP
+===================================================== */
+
+.entreblogs-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
   display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
 }
 
-.entreblogs-codigo {
+.entreblogs-popup.aberto {
+  display: flex;
+}
+
+.entreblogs-popup-fundo {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,.65);
+  backdrop-filter: blur(3px);
+}
+
+.entreblogs-popup-conteudo {
+  position: relative;
+  z-index: 1;
+  width: min(650px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 30px;
+  border: 2px solid var(--cor-moldura, #b99b6b);
+  border-radius: 14px;
+  background: #fff;
+  color: #332018;
+  text-align: left;
+  box-shadow: 0 20px 60px rgba(0,0,0,.3);
+  animation: entreblogs-entrada .25s ease;
+}
+
+@keyframes entreblogs-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.entreblogs-popup-fechar {
+  position: absolute;
+  top: 10px;
+  right: 15px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 2rem;
+  cursor: pointer;
+  opacity: .6;
+}
+
+.entreblogs-popup-fechar:hover {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+.entreblogs-popup-codigo {
+  margin-bottom: 5px;
+  font-size: .85rem;
+  opacity: .6;
+}
+
+.entreblogs-popup-conteudo h2 {
+  margin: 0 35px 18px 0;
+  font-size: 1.5rem;
+}
+
+.entreblogs-popup-descricao {
+  padding: 18px;
+  border-radius: 8px;
+  background: rgba(0,0,0,.04);
   font-size: .9rem;
-  color: color-mix(in srgb, var(--cor-moldura), #000000 10%);
+  line-height: 1.7;
+  font-style: italic;
+  white-space: pre-line;
 }
 
-.entreblogs-titulo {
+.entreblogs-popup-separador {
+  margin: 25px 0 15px;
+  border-top: 1px solid #ddd;
+}
+
+.entreblogs-popup-conteudo h3 {
+  margin-bottom: 12px;
   font-size: 1rem;
 }
 
-.entreblogs-total {
-  opacity: .5;
-  font-size: .85rem;
-}
-
-.entreblogs-descricao {
-  padding: 20px;
-  font-size: .80rem;
-  line-height: 1.5;
-  font-style: italic;
-  border-bottom: 1px solid #ddd;
-}
-
-.entreblogs-lista {
+.entreblogs-popup-posts {
   margin: 0;
-  padding: 0 20px 15px 40px;
-  font-weight: none;
-  
+  padding-left: 20px;
 }
 
-.entreblogs-item {
-  margin: 8px 0;
-  font-weight: none !important;
+.entreblogs-popup-posts li {
+  margin: 10px 0;
+  line-height: 1.5;
 }
 
-.entreblogs-item:before {
- content: " ";
-}
-
-.entreblogs-link {
+.entreblogs-popup-posts a {
+  color: inherit;
   text-decoration: none;
+  border-bottom: 1px dotted var(--cor-moldura, #b99b6b);
 }
 
-.entreblogs-link:hover {
-  text-decoration: underline;
+.entreblogs-popup-posts a:hover {
+  color: var(--cor-moldura, #9b7745);
+  border-bottom-style: solid;
 }
 
-.entreblogs-tema[open] .entreblogs-header {
-  border-bottom: 1px solid #eee;
+.entreblogs-popup-vazio {
+  opacity: .6;
+  font-style: italic;
+  list-style: none;
 }
+
+
+/* =====================================================
+   CARREGAMENTO
+===================================================== */
 
 .entreblogs-loading {
-  padding: 12px 16px;
-  opacity: 0.7;
+  padding: 15px;
+  opacity: .7;
   font-style: italic;
 }
+
+
+/* =====================================================
+   RESPONSIVO
+===================================================== */
+
+@media (max-width: 500px) {
+
+  .entreblogs-tema-botao {
+    grid-template-columns: 1fr auto;
+    gap: 5px 10px;
+  }
+
+  .entreblogs-tema-data {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .entreblogs-tema-nome {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .entreblogs-tema-codigo {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+
+  .entreblogs-popup-conteudo {
+    padding: 24px 18px;
+  }
+
+  .entreblogs-tags {
+    padding: 12px;
+  }
+
+}
 </style>
-
 <script>
-const URL_PARTICIPACOES =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSqBdPB8FBc1OtUo-2pFEvInfttYBRWo-aXhqNOrXS8ejVaCGTL3QVpgzdqREMGoniUUtO2ZFaenw4x/pub?output=csv";
+/* =====================================================
+   ENTREBLOGS — TEMAS E TAGS
+===================================================== */
 
-const URL_TEMAS =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSqBdPB8FBc1OtUo-2pFEvInfttYBRWo-aXhqNOrXS8ejVaCGTL3QVpgzdqREMGoniUUtO2ZFaenw4x/pub?gid=1757944473&single=true&output=csv";
 
-let DADOS = [];
-let DESCRICOES = {};
+/* =====================================================
+   1. CONFIGURAÇÕES
+===================================================== */
+
+const URL_DADOS =
+  "https://temas.coletivoentreblogs.workers.dev/dados.json";
+
+const URL_DESCRICOES =
+  "https://temas.coletivoentreblogs.workers.dev/descricoes.json";
 
 const CACHE_TIME = 1000 * 60 * 30;
 
+let TEMAS = [];
+let TAGS = [];
+
+let GRUPOS = new Map();
+
+
+/* =====================================================
+   2. CACHE
+===================================================== */
+
 function getCache(url) {
+
   try {
+
     const cache = localStorage.getItem(url);
-    return cache ? JSON.parse(cache) : null;
+
+    if (!cache) return null;
+
+    const resultado = JSON.parse(cache);
+
+    if (Date.now() - resultado.time > CACHE_TIME) {
+      return null;
+    }
+
+    return resultado.data;
+
   } catch {
     return null;
   }
+
 }
+
 
 function setCache(url, data) {
-  localStorage.setItem(
-    url,
-    JSON.stringify({
-      time: Date.now(),
-      data
-    })
+
+  try {
+
+    localStorage.setItem(
+      url,
+      JSON.stringify({
+        time: Date.now(),
+        data
+      })
+    );
+
+  } catch (erro) {
+
+    console.warn("Erro ao guardar cache:", erro);
+
+  }
+
+}
+
+
+/* =====================================================
+   3. BUSCAR JSON
+===================================================== */
+
+async function buscarJSON(url) {
+
+  const resposta = await fetch(url, {
+    method: "GET",
+    cache: "no-store"
+  });
+
+  if (!resposta.ok) {
+
+    throw new Error(
+      "Erro HTTP " + resposta.status + ": " + url
+    );
+
+  }
+
+  const texto = await resposta.text();
+
+  let dados;
+
+  try {
+
+    dados = JSON.parse(texto);
+
+  } catch {
+
+    throw new Error(
+      "O ficheiro não devolveu JSON válido: " + url
+    );
+
+  }
+
+  setCache(url, dados);
+
+  return dados;
+
+}
+
+
+/* =====================================================
+   4. EXTRAIR LISTAS
+===================================================== */
+
+function obterLista(json) {
+
+  if (Array.isArray(json)) {
+    return json;
+  }
+
+  if (Array.isArray(json.dados)) {
+    return json.dados;
+  }
+
+  if (Array.isArray(json.posts)) {
+    return json.posts;
+  }
+
+  if (Array.isArray(json.temas)) {
+    return json.temas;
+  }
+
+  return [];
+
+}
+
+
+/* =====================================================
+   5. NORMALIZAÇÃO
+===================================================== */
+
+function normalizarCodigo(codigo) {
+
+  let valor = String(codigo || "").trim();
+
+  if (!valor) return "";
+
+  valor = valor.replace(/^#?/, "#");
+
+  return valor.toUpperCase();
+
+}
+
+
+function normalizarTexto(texto) {
+
+  return String(texto || "").trim();
+
+}
+
+
+/* =====================================================
+   6. CONVERSÃO DE DATAS
+===================================================== */
+
+function converterData(valor) {
+
+  if (!valor) return 0;
+
+  const texto = String(valor).trim();
+
+  const partes = texto.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/
   );
-}
 
-async function fetchFresh(url) {
+  if (partes) {
 
-  const resp = await fetch(url);
+    const dia = Number(partes[1]);
+    const mes = Number(partes[2]) - 1;
+    const ano = Number(partes[3]);
 
-  if (!resp.ok) {
-    throw new Error("Erro ao carregar " + url);
+    const hora = Number(partes[4] || 0);
+    const minuto = Number(partes[5] || 0);
+    const segundo = Number(partes[6] || 0);
+
+    return new Date(
+      ano,
+      mes,
+      dia,
+      hora,
+      minuto,
+      segundo
+    ).getTime();
+
   }
 
-  const data = await resp.text();
+  const data = Date.parse(texto);
 
-  setCache(url, data);
+  return Number.isNaN(data) ? 0 : data;
 
-  return data;
 }
 
-async function iniciar() {
 
-  const container =
-    document.getElementById("entreblogs-lista");
+/* =====================================================
+   7. FORMATO MÊS/ANO
+===================================================== */
 
-  const cachePart =
-    getCache(URL_PARTICIPACOES);
+function formatarMesAno(valor) {
 
-  const cacheTemas =
-    getCache(URL_TEMAS);
+  const timestamp = converterData(valor);
 
-  const possuiCache =
-    cachePart?.data &&
-    cacheTemas?.data;
+  if (!timestamp) return "Atemporal";
 
-  /* =======================
-     PRIMEIRA VISITA
-  ======================= */
+  const data = new Date(timestamp);
 
-  if (!possuiCache) {
+  const mes = String(
+    data.getMonth() + 1
+  ).padStart(2, "0");
 
-    const [csvPart, csvTemas] =
-      await Promise.all([
-        fetchFresh(URL_PARTICIPACOES),
-        fetchFresh(URL_TEMAS)
-      ]);
+  const ano = String(
+    data.getFullYear()
+  ).slice(-2);
 
-    carregarParticipacoes(csvPart);
-    carregarTemas(csvTemas);
+  return `${mes}/${ano}`;
 
-    renderizar();
+}
 
-    return;
+
+/* =====================================================
+   8. IDENTIFICAR MÊS ATUAL
+===================================================== */
+
+function ehMesAtual(valor) {
+
+  const timestamp = converterData(valor);
+
+  if (!timestamp) return false;
+
+  const dataTema = new Date(timestamp);
+  const hoje = new Date();
+
+  return (
+    dataTema.getMonth() === hoje.getMonth() &&
+    dataTema.getFullYear() === hoje.getFullYear()
+  );
+
+}
+
+
+/* =====================================================
+   9. REMOVER CÓDIGO DO TÍTULO
+===================================================== */
+
+function extrairTitulo(texto, codigo) {
+
+  let titulo = normalizarTexto(texto);
+
+  if (codigo) {
+
+    const codigoEscapado = codigo.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+
+    titulo = titulo.replace(
+      new RegExp(
+        "^" + codigoEscapado + "\\s*[–—-]?\\s*",
+        "i"
+      ),
+      ""
+    );
+
   }
 
-  /* =======================
-     MOSTRA CACHE IMEDIATAMENTE
-  ======================= */
+  titulo = titulo.replace(
+    /^\d{1,2}[./-]\d{4}\s*[–—-]\s*/,
+    ""
+  );
 
-  carregarParticipacoes(cachePart.data);
-  carregarTemas(cacheTemas.data);
-
-  renderizar();
-
-  /* =======================
-     BACKGROUND UPDATE
-  ======================= */
-
-  Promise.all([
-    fetchFresh(URL_PARTICIPACOES),
-    fetchFresh(URL_TEMAS)
-  ])
-  .then(([novoPart, novoTemas]) => {
-
-    const mudou =
-      novoPart !== cachePart.data ||
-      novoTemas !== cacheTemas.data;
-
-    if (!mudou) {
-      return;
-    }
-
-    DADOS = [];
-    DESCRICOES = {};
-
-    carregarParticipacoes(novoPart);
-    carregarTemas(novoTemas);
-
-    renderizar();
-
-    console.log(
-      "EntreBlogs atualizado em background."
-    );
-
-  })
-  .catch(err => {
-
-    console.warn(
-      "Falha na atualização em background:",
-      err
-    );
-
-  });
+  return titulo.trim() || normalizarTexto(texto);
 
 }
 
-iniciar().catch(() => {
 
-  document.getElementById(
-    "entreblogs-lista"
-  ).innerHTML = `
-    <div class="entreblogs-loading">
-      Erro ao carregar os dados.
-    </div>
-  `;
+/* =====================================================
+   10. IDENTIFICAR TAGS
+===================================================== */
 
-});
+function ehTag(texto) {
 
-function carregarParticipacoes(csv) {
+  const valor = normalizarTexto(texto);
 
-  const linhas =
-    csv.trim().split("\n").slice(1);
+  if (!valor) return false;
 
-  DADOS = linhas
-    .map(linha => {
+  /*
+    Reconhece exemplos como:
 
-      const cols =
-        parseCSVLine(linha);
+    #000 – TAG – POR TRÁS DO BLOG
+    TAG – POR TRÁS DO BLOG
+    TAG - POR TRÁS DO BLOG
+    TAG — POR TRÁS DO BLOG
 
-      const participacao =
-        cols[2]?.trim();
+    Também reconhece TAG no início do título,
+    mesmo que não tenha código.
+  */
 
-      if (
-        participacao !==
-        "Tema"
-      ) {
-        return null;
-      }
+	return /\bTAG\b/i.test(valor);
 
-      const codigoOriginal =
-        cols[7]?.trim() || "";
+}
 
-      const temaOriginal =
-        cols[3]?.trim() ||
-        "Sem tema";
 
-      const tema =
-        temaOriginal.length > 6
-          ? temaOriginal
-              .substring(6)
-              .trim()
-          : temaOriginal;
+/* =====================================================
+   11. CRUZAR OS DOIS JSONS
+===================================================== */
 
-      return {
-        blog: cols[1]?.trim(),
-        temaPrincipal: tema,
-        link: cols[6]?.trim(),
-        codigo: codigoOriginal
+function prepararDados(jsonDados, jsonDescricoes) {
+
+  const publicacoes = obterLista(jsonDados);
+  const descricoes = obterLista(jsonDescricoes);
+
+  GRUPOS = new Map();
+
+
+  /* -------------------------------------------------
+     PRIMEIRO: CRIAR OS GRUPOS PELAS DESCRIÇÕES
+  ------------------------------------------------- */
+
+  descricoes.forEach(item => {
+
+    const codigo = normalizarCodigo(
+      item["CÓDIGO"] || item.codigo
+    );
+
+    if (!codigo || codigo === "#") return;
+
+    const tituloOriginal = normalizarTexto(
+      item["TEMA PRINCIPAL"] ||
+      item.tema ||
+      ""
+    );
+
+    const grupo = {
+
+      codigo: codigo,
+
+      tituloOriginal: tituloOriginal,
+
+      titulo: extrairTitulo(
+        tituloOriginal,
+        codigo
+      ),
+
+      data: item.DATA || item.data || "",
+
+      timestamp: converterData(
+        item.DATA || item.data
+      ),
+
+      descricao: normalizarTexto(
+        item["DESCRIÇÃO"] ||
+        item.descricao ||
+        ""
+      ),
+
+      medalhas: normalizarTexto(
+        item.MEDALHAS ||
+        item.medalhas ||
+        ""
+      ),
+
+      posts: [],
+
+      tag: ehTag(tituloOriginal)
+
+    };
+
+    GRUPOS.set(codigo, grupo);
+
+  });
+
+
+  /* -------------------------------------------------
+     SEGUNDO: ASSOCIAR AS PUBLICAÇÕES PELO CÓDIGO
+  ------------------------------------------------- */
+
+  publicacoes.forEach(post => {
+
+    const codigo = normalizarCodigo(post.codigo);
+
+    if (!codigo || codigo === "#") return;
+
+    const temaPost = normalizarTexto(post.tema);
+
+    let grupo = GRUPOS.get(codigo);
+
+
+    // Criar grupo caso o código não exista
+    // em descrições.json.
+
+    if (!grupo) {
+
+      grupo = {
+
+        codigo: codigo,
+
+        tituloOriginal: temaPost,
+
+        titulo: extrairTitulo(
+          temaPost,
+          codigo
+        ),
+
+        data: post.data || "",
+
+        timestamp: converterData(post.data),
+
+        descricao: "",
+
+        medalhas: "",
+
+        posts: [],
+
+        tag: false
+
       };
 
-    })
-    .filter(Boolean);
+      GRUPOS.set(codigo, grupo);
 
-}
+    }
 
-function carregarTemas(csv) {
 
-  DESCRICOES = {};
+    // Se qualquer uma das fontes identificar
+    // o código como TAG, todo o grupo será TAG.
 
-  const linhas =
-    csv.trim().split("\n").slice(1);
+    if (ehTag(temaPost)) {
 
-  linhas.forEach(linha => {
+      grupo.tag = true;
 
-    const cols =
-      parseCSVLine(linha);
+    }
 
-    const codigo =
-      cols[0]?.trim();
 
-    const descricao =
-      cols[1]?.trim();
+    // Guardar a publicação.
 
-    if (codigo) {
-      DESCRICOES[codigo] =
-        descricao;
+    grupo.posts.push({
+
+      titulo: normalizarTexto(
+  post.titulo?.trim() ||
+  post.TITULO?.trim() ||
+  post.title?.trim() ||
+  post.blog?.trim() ||
+  "Publicação sem título"
+      ),
+
+      blog: normalizarTexto(post.blog),
+
+      url: normalizarTexto(post.url),
+
+      data: post.data || "",
+
+      timestamp: converterData(post.data)
+
+    });
+
+
+    // Se o grupo não tiver data,
+    // utilizar a data da publicação.
+
+    if (!grupo.timestamp) {
+
+      grupo.timestamp = converterData(post.data);
+
+      grupo.data = post.data || "";
+
     }
 
   });
 
-}
 
-function renderizar() {
+  /* -------------------------------------------------
+     TERCEIRO: ORGANIZAR PUBLICAÇÕES
+  ------------------------------------------------- */
 
-  const container =
-    document.getElementById(
-      "entreblogs-lista"
-    );
+  const lista = Array.from(GRUPOS.values());
 
-  container.innerHTML = "";
+  lista.forEach(grupo => {
 
-  const grupos = {};
+    grupo.posts.sort((a, b) => {
 
-  DADOS.forEach(item => {
+      return b.timestamp - a.timestamp;
 
-    const chave =
-      item.codigo +
-      "||" +
-      item.temaPrincipal;
-
-    if (!grupos[chave]) {
-
-      grupos[chave] = {
-        codigo: item.codigo,
-        tema: item.temaPrincipal,
-        posts: []
-      };
-
-    }
-
-    grupos[chave]
-      .posts
-      .push(item);
+    });
 
   });
 
-  const lista =
-    Object.values(grupos);
+
+  /* -------------------------------------------------
+     QUARTO: ORGANIZAR TEMAS POR DATA
+  ------------------------------------------------- */
 
   lista.sort((a, b) => {
 
-    const na =
-      parseInt(
-        (a.codigo || "")
-          .replace(/\D/g, "")
-      ) || 0;
+    if (b.timestamp !== a.timestamp) {
 
-    const nb =
-      parseInt(
-        (b.codigo || "")
-          .replace(/\D/g, "")
-      ) || 0;
+      return b.timestamp - a.timestamp;
 
-    return nb - na;
+    }
+
+    return b.codigo.localeCompare(
+      a.codigo,
+      undefined,
+      { numeric: true }
+    );
 
   });
 
-  lista.forEach(
-    (grupo, index) => {
 
-      const descricao =
-        DESCRICOES[
-          grupo.codigo
-        ] || "";
+  /* -------------------------------------------------
+     QUINTO: SEPARAR TEMAS E TAGS
+  ------------------------------------------------- */
 
-      const el = document.createElement("details");
-		el.className = "entreblogs-tema";
+  TEMAS = lista.filter(grupo => {
 
-		const codigoAnchor = (grupo.codigo || "")
-		  .replace(/^#/, "")
-		  .trim();
+    return grupo.tag === false;
 
-		el.id = codigoAnchor;
+  });
 
-		if (index === 0) el.open = true;
+  TAGS = lista.filter(grupo => {
 
-      let html = `
-        <summary class="entreblogs-header">
-          <span class="entreblogs-codigo">${grupo.codigo}</span>
-          <span class="entreblogs-titulo">${grupo.tema}</span>
-          <span class="entreblogs-total">(${grupo.posts.length})</span>
-        </summary>
+    return grupo.tag === true;
 
-        ${descricao ? `
-          <div class="entreblogs-descricao">
-            ${descricao}
-          </div>
-        ` : ""}
+  });
 
-        <ul class="entreblogs-lista">
-      `;
 
-      grupo.posts.forEach(
-        post => {
+  console.log("Total de grupos:", lista.length);
+  console.log("Temas:", TEMAS.length);
+  console.log("Tags:", TAGS.length);
 
-          html += `
-            <li class="entreblogs-item">
-              <a
-                class="entreblogs-link"
-                href="${post.link}"
-                target="_blank"
-                rel="noopener">
-                ${post.blog}
-              </a>
-            </li>
-          `;
-
-        }
-      );
-
-      html += "</ul>";
-
-      el.innerHTML = html;
-
-      container.appendChild(el);
-
-    }
+  console.table(
+    lista.map(grupo => ({
+      codigo: grupo.codigo,
+      titulo: grupo.titulo,
+      categoria: grupo.tag ? "TAG" : "TEMA",
+      data: grupo.data
+    }))
   );
 
 }
 
-/* =======================
-   ANCORAGEM VIA URL
-======================= */
 
-const hash = window.location.hash
-  .replace(/^#/, "")
-  .trim();
+/* =====================================================
+   12. CRIAR CARTÃO
+===================================================== */
 
-if (hash) {
+function criarCartao(grupo) {
 
-  const alvo = document.getElementById(hash);
+  const artigo = document.createElement("article");
 
-  if (alvo) {
+  artigo.className = "entreblogs-tema";
 
-    alvo.open = true;
+  artigo.id = grupo.codigo.replace(/^#/, "");
 
-    requestAnimationFrame(() => {
 
-      alvo.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
+  // Verificar se é tema do mês atual.
+  // Tags não recebem a etiqueta de tema atual.
+
+  const atual = !grupo.tag && ehMesAtual(grupo.data);
+
+  if (atual) {
+
+    artigo.classList.add("entreblogs-tema-atual");
+
+  }
+
+
+  // Identificação visual de TAG.
+
+  if (grupo.tag) {
+
+    artigo.classList.add("entreblogs-tag");
+
+  }
+
+
+  const botao = document.createElement("button");
+
+  botao.type = "button";
+
+  botao.className = "entreblogs-tema-botao";
+
+
+  // DATA
+
+  const data = document.createElement("span");
+
+  data.className = "entreblogs-tema-data";
+
+  data.textContent = formatarMesAno(grupo.data);
+
+
+  // TÍTULO
+
+  const titulo = document.createElement("span");
+
+  titulo.className = "entreblogs-tema-nome";
+
+  titulo.textContent = grupo.titulo;
+
+
+  // CÓDIGO
+
+  const codigo = document.createElement("span");
+
+  codigo.className = "entreblogs-tema-codigo";
+
+  codigo.textContent = grupo.codigo;
+
+
+  botao.append(
+    data,
+    titulo,
+    codigo
+  );
+
+
+  botao.addEventListener("click", () => {
+
+    abrirPopup(grupo, true);
+
+  });
+
+
+  artigo.appendChild(botao);
+
+  return artigo;
+
+}
+
+
+/* =====================================================
+   13. RENDERIZAR SECÇÕES
+===================================================== */
+
+function renderizar() {
+
+  const container = document.getElementById(
+    "entreblogs-lista"
+  );
+
+  container.innerHTML = "";
+
+
+  /* -------------------------------------------------
+     SECÇÃO DE TEMAS
+  ------------------------------------------------- */
+
+  if (TEMAS.length > 0) {
+
+    const secaoTemas = document.createElement("section");
+
+    secaoTemas.className = "entreblogs-secao";
+
+
+    const tituloTemas = document.createElement("h2");
+
+    tituloTemas.className = "entreblogs-secao-titulo";
+
+    tituloTemas.textContent = "Temas";
+
+
+    secaoTemas.appendChild(tituloTemas);
+
+
+    TEMAS.forEach(grupo => {
+
+      secaoTemas.appendChild(
+        criarCartao(grupo)
+      );
+
+    });
+
+
+    container.appendChild(secaoTemas);
+
+  }
+
+
+  /* -------------------------------------------------
+     DIVISOR
+  ------------------------------------------------- */
+
+  if (TEMAS.length > 0 && TAGS.length > 0) {
+
+    const divisor = document.createElement("div");
+
+    divisor.className = "entreblogs-divisor";
+
+    divisor.innerHTML = "<span>✦</span>";
+
+    container.appendChild(divisor);
+
+  }
+
+
+  /* -------------------------------------------------
+     SECÇÃO DE TAGS
+  ------------------------------------------------- */
+
+  if (TAGS.length > 0) {
+
+    const secaoTags = document.createElement("section");
+
+    secaoTags.className =
+      "entreblogs-secao entreblogs-tags";
+
+
+    const tituloTags = document.createElement("h2");
+
+    tituloTags.className = "entreblogs-secao-titulo";
+
+    tituloTags.textContent = "Tags";
+
+
+    const subtitulo = document.createElement("span");
+
+    subtitulo.className = "entreblogs-secao-subtitulo";
+
+    subtitulo.textContent = "Temas atemporais";
+
+
+    tituloTags.appendChild(subtitulo);
+
+    secaoTags.appendChild(tituloTags);
+
+
+    TAGS.forEach(grupo => {
+
+      secaoTags.appendChild(
+        criarCartao(grupo)
+      );
+
+    });
+
+
+    container.appendChild(secaoTags);
+
+  }
+
+
+  /* -------------------------------------------------
+     CASO NÃO EXISTAM REGISTOS
+  ------------------------------------------------- */
+
+  if (TEMAS.length === 0 && TAGS.length === 0) {
+
+    container.innerHTML = `
+      <div class="entreblogs-loading">
+        Ainda não existem temas ou tags disponíveis.
+      </div>
+    `;
+
+  }
+
+
+  verificarHash();
+
+}
+
+
+/* =====================================================
+   14. ABRIR POPUP
+===================================================== */
+
+function abrirPopup(grupo, atualizarURL = false) {
+
+  const popup = document.getElementById(
+    "entreblogs-popup"
+  );
+
+
+  // CÓDIGO
+
+  document.getElementById(
+    "entreblogs-popup-codigo"
+  ).textContent = grupo.codigo;
+
+
+  // TÍTULO
+
+  document.getElementById(
+    "entreblogs-popup-titulo"
+  ).textContent = grupo.titulo;
+
+
+  // DESCRIÇÃO
+
+  const descricao = document.getElementById(
+    "entreblogs-popup-descricao"
+  );
+
+  descricao.textContent =
+    grupo.descricao ||
+    "Não existe uma descrição disponível para este tema.";
+
+
+  // MEDALHAS
+
+  if (grupo.medalhas) {
+
+    descricao.textContent +=
+      "\n\nMedalhas: " + grupo.medalhas;
+
+  }
+
+
+  // PUBLICAÇÕES
+
+  const lista = document.getElementById(
+    "entreblogs-popup-posts"
+  );
+
+  lista.innerHTML = "";
+
+
+  if (grupo.posts.length === 0) {
+
+    const vazio = document.createElement("li");
+
+    vazio.className = "entreblogs-popup-vazio";
+
+    vazio.textContent =
+      "Ainda não existem publicações relacionadas.";
+
+    lista.appendChild(vazio);
+
+  } else {
+
+    grupo.posts.forEach(post => {
+
+      const li = document.createElement("li");
+
+      const link = document.createElement("a");
+
+
+      // O título do link vem da coluna "titulo".
+
+      link.textContent =
+        post.titulo || "Publicação sem título";
+
+
+      // O destino vem da coluna "url".
+
+      try {
+
+        const url = new URL(post.url);
+
+        if (
+          url.protocol === "https:" ||
+          url.protocol === "http:"
+        ) {
+
+          link.href = url.href;
+
+          link.target = "_blank";
+
+          link.rel = "noopener noreferrer";
+
+          li.appendChild(link);
+
+        } else {
+
+          li.textContent = post.titulo;
+
+        }
+
+      } catch {
+
+        li.textContent = post.titulo;
+
+      }
+
+
+      lista.appendChild(li);
 
     });
 
   }
 
-}
 
-function parseCSVLine(line) {
+  // ABRIR POPUP
 
-  const result = [];
+  popup.classList.add("aberto");
 
-  let current = "";
+  popup.setAttribute("aria-hidden", "false");
 
-  let inQuotes = false;
+  document.body.style.overflow = "hidden";
 
-  for (
-    let i = 0;
-    i < line.length;
-    i++
-  ) {
 
-    const char = line[i];
+  // ATUALIZAR URL
 
-    if (
-      char === '"' &&
-      line[i + 1] === '"'
-    ) {
+  if (atualizarURL) {
 
-      current += '"';
-
-      i++;
-
-    }
-    else if (
-      char === '"'
-    ) {
-
-      inQuotes =
-        !inQuotes;
-
-    }
-    else if (
-      char === "," &&
-      !inQuotes
-    ) {
-
-      result.push(current);
-
-      current = "";
-
-    }
-    else {
-
-      current += char;
-
-    }
+    history.replaceState(
+      null,
+      "",
+      "#" + grupo.codigo.replace(/^#/, "")
+    );
 
   }
 
-  result.push(current);
+}
 
-  return result;
+
+/* =====================================================
+   15. FECHAR POPUP
+===================================================== */
+
+function fecharPopup() {
+
+  const popup = document.getElementById(
+    "entreblogs-popup"
+  );
+
+  popup.classList.remove("aberto");
+
+  popup.setAttribute("aria-hidden", "true");
+
+  document.body.style.overflow = "";
 
 }
+
+
+// Botão fechar
+
+document.querySelector(
+  ".entreblogs-popup-fechar"
+).addEventListener("click", fecharPopup);
+
+
+// Clique no fundo
+
+document.querySelector(
+  ".entreblogs-popup-fundo"
+).addEventListener("click", fecharPopup);
+
+
+// Tecla ESC
+
+document.addEventListener("keydown", evento => {
+
+  if (evento.key === "Escape") {
+
+    fecharPopup();
+
+  }
+
+});
+
+
+/* =====================================================
+   16. ACESSO DIRETO POR CÓDIGO
+===================================================== */
+
+function verificarHash() {
+
+  const hash = decodeURIComponent(
+    window.location.hash.replace(/^#/, "")
+  ).trim();
+
+  if (!hash) return;
+
+
+  const codigo = normalizarCodigo(hash);
+
+
+  const grupo = [...TEMAS, ...TAGS].find(item => {
+
+    return item.codigo === codigo;
+
+  });
+
+
+  if (!grupo) return;
+
+
+  const elemento = document.getElementById(
+    codigo.replace(/^#/, "")
+  );
+
+
+  if (!elemento) return;
+
+
+  elemento.scrollIntoView({
+
+    behavior: "smooth",
+
+    block: "center"
+
+  });
+
+
+  elemento.classList.add(
+    "entreblogs-tema-destaque"
+  );
+
+
+  setTimeout(() => {
+
+    elemento.classList.remove(
+      "entreblogs-tema-destaque"
+    );
+
+  }, 1800);
+
+
+  abrirPopup(grupo, false);
+
+}
+
+
+/* =====================================================
+   17. ATUALIZAÇÃO DA URL AO NAVEGAR
+===================================================== */
+
+window.addEventListener("hashchange", () => {
+
+  verificarHash();
+
+});
+
+
+/* =====================================================
+   18. INICIALIZAÇÃO
+===================================================== */
+
+async function iniciarTemas() {
+
+  const container = document.getElementById(
+    "entreblogs-lista"
+  );
+
+
+  const cacheDados = getCache(URL_DADOS);
+
+  const cacheDescricoes = getCache(URL_DESCRICOES);
+
+
+  const possuiCache =
+    cacheDados !== null &&
+    cacheDescricoes !== null;
+
+
+  /* -------------------------------------------------
+     PRIMEIRA VISITA
+  ------------------------------------------------- */
+
+  if (!possuiCache) {
+
+    try {
+
+      const [dados, descricoes] = await Promise.all([
+
+        buscarJSON(URL_DADOS),
+
+        buscarJSON(URL_DESCRICOES)
+
+      ]);
+
+
+      prepararDados(
+        dados,
+        descricoes
+      );
+
+
+      renderizar();
+
+
+    } catch (erro) {
+
+      console.error(
+        "ERRO AO CARREGAR TEMAS:",
+        erro
+      );
+
+      container.innerHTML = `
+        <div class="entreblogs-loading">
+          Não foi possível carregar os temas.
+          <br>
+          ${erro.message}
+        </div>
+      `;
+
+    }
+
+    return;
+
+  }
+
+
+  /* -------------------------------------------------
+     MOSTRAR CACHE IMEDIATAMENTE
+  ------------------------------------------------- */
+
+  prepararDados(
+    cacheDados,
+    cacheDescricoes
+  );
+
+  renderizar();
+
+
+  /* -------------------------------------------------
+     ATUALIZAR EM SEGUNDO PLANO
+  ------------------------------------------------- */
+
+  Promise.all([
+
+    buscarJSON(URL_DADOS),
+
+    buscarJSON(URL_DESCRICOES)
+
+  ])
+
+  .then(([novosDados, novasDescricoes]) => {
+
+    prepararDados(
+      novosDados,
+      novasDescricoes
+    );
+
+    renderizar();
+
+    console.log(
+      "EntreBlogs: dados atualizados em segundo plano."
+    );
+
+  })
+
+  .catch(erro => {
+
+    console.warn(
+      "Falha na atualização em segundo plano:",
+      erro
+    );
+
+  });
+
+}
+
+
+/* =====================================================
+   19. EXECUTAR
+===================================================== */
+
+iniciarTemas();
 </script>
