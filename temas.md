@@ -374,7 +374,6 @@ description: Temas que já passaram pela blogagem.
 }
 
 .entreblogs-popup-posts a:hover {
-  color: var(--cor-moldura, #9b7745);
   border-bottom-style: solid;
 }
 
