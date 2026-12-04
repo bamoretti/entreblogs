@@ -1161,7 +1161,7 @@ function renderizar() {
 
     subtitulo.className = "entreblogs-secao-subtitulo";
 
-    subtitulo.textContent = "Temas atemporais";
+    subtitulo.textContent = "Está sem ideias? Desbloqueie a criatividade com alguma das nossas tags.";
 
 
     tituloTags.appendChild(subtitulo);
