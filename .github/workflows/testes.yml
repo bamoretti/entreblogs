@@ -1,0 +1,32 @@
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Rodar a suíte
+        # Os defeitos conhecidos estão marcados como `todo` na suíte: aparecem
+        # no log sem derrubar o job. Ao corrigir cada um, remova o `{ todo }`
+        # e o teste passa a reprovar de verdade.
+        run: npm test
