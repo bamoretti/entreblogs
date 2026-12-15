@@ -11,7 +11,7 @@ YAY!
 Parece que agora você é ENTREBLOGGER!!! Te damos as boas-vindas!  </blockquote>
 
 Comece adicionado o link do **seu blog** em nosso **formulário** (<a href="https://forms.gle/q7RHYKHAo7R83hsL8">clique aqui para acessar</a>), na opção **participantes**.
-- ✷ *Você usará esse mesmo formulário para subir link dos seus posts quando participar de algum **tema** ou **leitura**.* 
+-  *Você usará esse mesmo formulário para subir link dos seus posts quando participar de algum **tema**, **tag** ou **leitura**.* 
 
 O Entreblogs é uma comunidade para trocar experiências e desafios mensais.
 
@@ -30,6 +30,6 @@ Em [temas]({{ site.baseurl }}/temas/) você poder ver quais os temas que já sel
 
 **Outros links úteis:**
 
-+ ✷ Se quiser, apareça no calendário de aniversariantes (<a href="https://forms.gle/NyxJ9yG2Awdi1Qbd8">clique aqui para cadastrar</a>) 
-+ ✷ [Coloque algum selo de participante no seu blog]({{ site.baseurl }}/selos) 
-+ ✷ [Sinta-se a vontade para participar da nossa tag entreblogs]({{ site.baseurl }}/extras/por-tras-do-blog/)
++  Se quiser, apareça no calendário de aniversariantes (<a href="https://forms.gle/NyxJ9yG2Awdi1Qbd8">clique aqui para cadastrar</a>) 
++  [Coloque algum selo de participante no seu blog]({{ site.baseurl }}/selos) 
++  [Sinta-se a vontade para participar da nossa tag entreblogs]({{ site.baseurl }}/extras/por-tras-do-blog/)
