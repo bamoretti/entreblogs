@@ -549,7 +549,7 @@ permalink: /feed/
   const FEED_VISUALIZADOS_KEY =
     "entreblogs_posts_visualizados";
 
-  const FEED_POR_PAGINA = 20;
+  const FEED_POR_PAGINA = 30;
   const FEED_RESUMO_MAX = 360;
 
   let FEED_PUBLICACOES = [];
