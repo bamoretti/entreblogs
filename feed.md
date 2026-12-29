@@ -1,6 +1,6 @@
 ---
 layout: default
-title: Feed EB
+title: Feed
 description: Acompanhe as publicações mais recentes dos blogs da comunidade.
 permalink: /feed/
 ---
