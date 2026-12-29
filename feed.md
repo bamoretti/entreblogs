@@ -1,6 +1,6 @@
 ---
 layout: default
-title: Feed
+title: Feed EntreBlogs
 description: Acompanhe as publicações mais recentes dos blogs da comunidade.
 permalink: /feed/
 ---
@@ -41,20 +41,6 @@ permalink: /feed/
 </div>
 
 
-
-Se você quiser acompanhar todos os blogs de uma vez disponibilizamos o feed global do ENTREBLOGS onde você pode adicionar todos os blogs no seu leitor de RSS.  
-
-Divirta-se!
-
-<div class="rss-box">
-  <p></p>
-    <b>https://participantes.coletivoentreblogs.workers.dev/feed.xml</b>
-  <small><p>Importe no seu leitor de RSS favorito.</p>
-  <p>Não sabe o que é um feed? <a href="https://aboutfeeds-com.translate.goog/?_x_tr_sl=en&_x_tr_tl=pt&_x_tr_hl=pt-BR&_x_tr_pto=wapp%20Traduzido%20para%20o%20portugu%C3%AAs">Descubra aqui.</a></p></small>
-</div>
-
-
-
 <style>
 
 /* =========================================
@@ -75,10 +61,12 @@ Divirta-se!
 
   all: initial;
   display: block !important;
+  box-sizing: border-box !important;
   width: 100% !important;
   max-width: 960px !important;
   margin: 0 auto !important;
   padding: 20px 16px 64px !important;
+  overflow-x: clip;
 
   font-family: system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, sans-serif !important;
@@ -91,7 +79,7 @@ Divirta-se!
 #entreblogs-feed *,
 #entreblogs-feed *::before,
 #entreblogs-feed *::after {
-  box-sizing: border-box;
+  box-sizing: border-box !important;
 }
 
 
@@ -104,6 +92,7 @@ Divirta-se!
   grid-template-columns: minmax(0, 1fr) 210px auto;
   align-items: center;
   gap: 10px;
+  width: 100%;
   margin-bottom: 12px;
 }
 
@@ -112,6 +101,7 @@ Divirta-se!
   display: block;
   width: 100%;
   min-width: 0;
+  max-width: 100%;
   height: 44px;
   padding: 0 14px;
 
@@ -219,6 +209,8 @@ Divirta-se!
   display: flex;
   flex-direction: column;
   gap: 14px;
+  width: 100%;
+  min-width: 0;
 }
 
 
@@ -232,6 +224,8 @@ Divirta-se!
   gap: 18px;
 
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 18px;
 
   border: 1px solid var(--eb-borda);
@@ -253,9 +247,10 @@ Divirta-se!
 
 #entreblogs-feed .feed-cartao-conteudo {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
+  max-width: 100%;
 }
 
 
@@ -300,6 +295,7 @@ Divirta-se!
   text-decoration-color: var(--eb-azul);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+  overflow-wrap: anywhere;
 
   transition: text-decoration-color 0.18s ease, background-color 0.18s ease;
 }
@@ -353,6 +349,7 @@ Divirta-se!
   text-decoration-thickness: 3px;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
+  word-break: break-word;
 
   transition: text-decoration-color 0.2s ease;
 }
@@ -373,6 +370,8 @@ Divirta-se!
 
   font-size: 13.5px;
   line-height: 1.55;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 
@@ -417,7 +416,7 @@ Divirta-se!
   align-items: center;
   gap: 4px;
 
-  margin-left: 4px;
+  margin-left: 2px;
   padding: 2px 8px;
 
   border: 1px solid var(--eb-borda);
@@ -487,20 +486,37 @@ Divirta-se!
 @media (max-width: 640px) {
 
   #entreblogs-feed {
-    padding: 16px 12px 48px !important;
+    padding: 12px 0 48px !important;
   }
 
   #entreblogs-feed .feed-controles {
     grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
   }
 
   #entreblogs-feed #feed-pesquisa {
     grid-column: 1 / -1;
   }
 
+  #entreblogs-feed #feed-atualizar {
+    padding: 0 14px;
+  }
+
   #entreblogs-feed .feed-cartao {
-    gap: 14px;
+    gap: 12px;
     padding: 14px;
+  }
+
+  #entreblogs-feed .feed-cartao:hover,
+  #entreblogs-feed #feed-atualizar:hover,
+  #entreblogs-feed #feed-carregar-mais:hover {
+    transform: none;
+    box-shadow: 0 3px 0 var(--eb-rosa);
+  }
+
+  #entreblogs-feed #feed-atualizar:hover,
+  #entreblogs-feed #feed-carregar-mais:hover {
+    box-shadow: 0 2px 0 var(--eb-borda);
   }
 
   #entreblogs-feed .feed-cartao-imagem {
@@ -530,13 +546,14 @@ Divirta-se!
 @media (max-width: 380px) {
 
   #entreblogs-feed .feed-cartao-imagem {
-    flex-basis: 70px;
-    width: 70px;
-    height: 70px;
+    flex-basis: 72px;
+    width: 72px;
+    height: 72px;
   }
 
   #entreblogs-feed .feed-cartao {
     gap: 10px;
+    padding: 12px;
   }
 
 }
@@ -563,7 +580,7 @@ Divirta-se!
   const FEED_VISUALIZADOS_KEY =
     "entreblogs_posts_visualizados";
 
-  const FEED_POR_PAGINA = 30;
+  const FEED_POR_PAGINA = 20;
   const FEED_RESUMO_MAX = 360;
 
   let FEED_PUBLICACOES = [];
@@ -670,11 +687,43 @@ Divirta-se!
   }
 
 
+  function feedNormalizarURL(url, base) {
+
+    if (!url) return "";
+
+    const limpa = String(url).trim();
+
+    if (!limpa || limpa.startsWith("data:")) {
+      return "";
+    }
+
+    try {
+
+      const resolvida = base
+        ? new URL(limpa, base)
+        : new URL(limpa);
+
+      if (
+        resolvida.protocol === "http:" ||
+        resolvida.protocol === "https:"
+      ) {
+        return resolvida.href;
+      }
+
+    } catch (erro) {
+      return "";
+    }
+
+    return "";
+
+  }
+
+
   /* =========================================
 4. IMAGENS
   ========================================= */
 
-  function feedImagem(elemento) {
+  function feedImagem(elemento, linkPublicacao) {
 
     if (!elemento) return "";
 
@@ -699,7 +748,7 @@ Divirta-se!
 
       for (const item of elementos) {
 
-        const url = item.getAttribute("url");
+        const urlBruta = item.getAttribute("url");
         const tipo = item.getAttribute("type") || "";
         const medio = item.getAttribute("medium") || "";
 
@@ -707,17 +756,23 @@ Divirta-se!
           nome === "thumbnail" ||
           (
             nome === "enclosure" &&
-            tipo.startsWith("image/")
+            (
+              tipo.startsWith("image/") ||
+              /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(urlBruta || "")
+            )
           ) ||
           (
             nome === "content" &&
             (
               tipo.startsWith("image/") ||
-              medio.toLowerCase() === "image"
+              medio.toLowerCase() === "image" ||
+              /\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(urlBruta || "")
             )
           );
 
-        if (url && pareceImagem && feedURLValida(url)) {
+        const url = feedNormalizarURL(urlBruta, linkPublicacao);
+
+        if (url && pareceImagem) {
           return url;
         }
 
@@ -726,32 +781,67 @@ Divirta-se!
     }
 
 
-    /* Procura imagens dentro do conteúdo */
+    /* Procura imagens dentro do conteúdo HTML */
 
-    const conteudo = feedPrimeiroTexto(elemento, [
-      "content\\:encoded",
-      "encoded",
-      "content",
-      "description",
-      "summary"
-    ]);
+    const blocosConteudo = Array.from(
+      elemento.getElementsByTagName("*")
+    ).filter(function (item) {
 
-    if (conteudo) {
+      const nome = item.localName ? item.localName.toLowerCase() : "";
+
+      return (
+        nome === "encoded" ||
+        nome === "content" ||
+        nome === "description" ||
+        nome === "summary"
+      );
+
+    });
+
+    for (const bloco of blocosConteudo) {
+
+      const html = bloco.textContent || "";
+
+      if (!html || !html.includes("<img")) {
+        continue;
+      }
 
       const documento = new DOMParser().parseFromString(
-        conteudo,
+        html,
         "text/html"
       );
 
-      const imagem = documento.querySelector("img");
+      const imagens = documento.querySelectorAll("img");
 
-      if (imagem) {
+      for (const imagem of imagens) {
 
-        const url =
+        const w = parseInt(imagem.getAttribute("width"), 10);
+        const h = parseInt(imagem.getAttribute("height"), 10);
+
+        if ((w && w <= 2) || (h && h <= 2)) {
+          continue;
+        }
+
+        let candidata =
           imagem.getAttribute("src") ||
-          imagem.getAttribute("data-src");
+          imagem.getAttribute("data-src") ||
+          imagem.getAttribute("data-lazy-src") ||
+          imagem.getAttribute("data-original") ||
+          "";
 
-        if (feedURLValida(url)) {
+        if (!candidata) {
+
+          const srcset = imagem.getAttribute("srcset") || "";
+
+          if (srcset) {
+            candidata = srcset.split(",")[0].trim().split(/\s+/)[0];
+          }
+
+        }
+
+        const url = feedNormalizarURL(candidata, linkPublicacao);
+
+        if (url) {
           return url;
         }
 
@@ -952,7 +1042,7 @@ Divirta-se!
 
       const origemBlog = feedNomeBlog(item, link);
 
-      const imagem = feedImagem(item);
+      const imagem = feedImagem(item, link);
 
       return {
         titulo: titulo || "Publicação sem título",
@@ -1171,6 +1261,7 @@ Divirta-se!
       imagem.alt = "";
       imagem.loading = "lazy";
       imagem.decoding = "async";
+      imagem.referrerPolicy = "no-referrer";
 
       imagem.addEventListener("error", function () {
         imagemContainer.remove();
@@ -1642,3 +1733,15 @@ Divirta-se!
 
 })();
 </script>
+
+
+Se você quiser acompanhar todos os blogs de uma vez disponibilizamos o feed global do ENTREBLOGS onde você pode adicionar todos os blogs no seu leitor de RSS.  
+
+Divirta-se!
+
+<div class="rss-box">
+  <p></p>
+    <b>https://participantes.coletivoentreblogs.workers.dev/feed.xml</b>
+  <small><p>Importe no seu leitor de RSS favorito.</p>
+  <p>Não sabe o que é um feed? <a href="https://aboutfeeds-com.translate.goog/?_x_tr_sl=en&_x_tr_tl=pt&_x_tr_hl=pt-BR&_x_tr_pto=wapp%20Traduzido%20para%20o%20portugu%C3%AAs">Descubra aqui.</a></p></small>
+</div>
