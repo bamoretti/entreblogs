@@ -646,15 +646,3 @@ description: Listagem dos blogs participantes da comunidade.
 })();
 //]]>
 </script>
-
-
-Se você quiser acompanhar todos os blogs de uma vez disponibilizamos o feed global do ENTREBLOGS onde você pode adicionar todos os blogs no seu leitor de RSS.  
-
-Divirta-se!
-
-<div class="rss-box">
-  <p></p>
-    <b>https://entreblogs.com.br/feed-entreblogs.xml</b>
-  <small><p>Importe no seu leitor de RSS favorito.</p>
-  <p>Não sabe o que é um feed? <a href="https://aboutfeeds-com.translate.goog/?_x_tr_sl=en&_x_tr_tl=pt&_x_tr_hl=pt-BR&_x_tr_pto=wapp%20Traduzido%20para%20o%20portugu%C3%AAs">Descubra aqui.</a></p></small>
-</div>
