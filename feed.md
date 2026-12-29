@@ -581,7 +581,7 @@ permalink: /feed/
     "entreblogs_posts_visualizados";
 
   const FEED_POR_PAGINA = 10;
-  const FEED_RESUMO_MAX = 360;
+  const FEED_RESUMO_MAX = 270;
 
   let FEED_PUBLICACOES = [];
   let FEED_FILTRADAS = [];
