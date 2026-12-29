@@ -40,7 +40,9 @@ permalink: /feed/
 
 </div>
 
+
 <style>
+
 /* =========================================
    1. CONFIGURAÇÕES GERAIS
 ========================================= */
@@ -115,7 +117,7 @@ permalink: /feed/
 
 
 /* =========================================
-   3. INFORMAÇÕES E BOTÃO DE ATUALIZAÇÃO
+   3. INFORMAÇÕES E ATUALIZAÇÃO
 ========================================= */
 
 #entreblogs-feed .feed-informacoes {
@@ -229,9 +231,35 @@ permalink: /feed/
   line-height: 1.4;
 }
 
-#entreblogs-feed .feed-blog {
-  color: var(--eb-texto);
+
+/* =========================================
+   7. LINK DO BLOG
+========================================= */
+
+#entreblogs-feed .feed-blog,
+#entreblogs-feed .feed-blog:link,
+#entreblogs-feed .feed-blog:visited {
+  display: inline;
+  padding: 0;
+  margin: 0;
+
+  border: none;
+  background: transparent !important;
+
+  color: var(--eb-texto) !important;
+
+  font-family: inherit;
+  font-size: inherit;
   font-weight: 750;
+
+  text-decoration: underline;
+  text-decoration-color: var(--eb-azul);
+  text-underline-offset: 3px;
+}
+
+#entreblogs-feed .feed-blog:hover {
+  color: var(--eb-texto) !important;
+  text-decoration-color: var(--eb-rosa);
 }
 
 #entreblogs-feed .feed-separador {
@@ -244,7 +272,7 @@ permalink: /feed/
 
 
 /* =========================================
-   7. TÍTULOS
+   8. TÍTULOS
 ========================================= */
 
 #entreblogs-feed .feed-titulo,
@@ -286,7 +314,7 @@ permalink: /feed/
 
 
 /* =========================================
-   8. DESCRIÇÃO
+   9. DESCRIÇÃO
 ========================================= */
 
 #entreblogs-feed .feed-descricao {
@@ -300,7 +328,7 @@ permalink: /feed/
 
 
 /* =========================================
-   9. IMAGENS
+   10. IMAGENS
 ========================================= */
 
 #entreblogs-feed .feed-cartao-imagem {
@@ -322,7 +350,7 @@ permalink: /feed/
 
 
 /* =========================================
-   10. ESTADO DE LEITURA
+   11. ESTADO DE LEITURA
 ========================================= */
 
 #entreblogs-feed .feed-estado-leitura {
@@ -356,7 +384,7 @@ permalink: /feed/
 
 
 /* =========================================
-   11. CARREGAR MAIS
+   12. CARREGAR MAIS
 ========================================= */
 
 #entreblogs-feed .feed-carregar {
@@ -371,7 +399,7 @@ permalink: /feed/
 
 
 /* =========================================
-   12. MENSAGENS
+   13. MENSAGENS
 ========================================= */
 
 #entreblogs-feed #feed-estado {
@@ -393,7 +421,7 @@ permalink: /feed/
 
 
 /* =========================================
-   13. RESPONSIVIDADE
+   14. RESPONSIVIDADE
 ========================================= */
 
 @media (max-width: 600px) {
@@ -436,6 +464,7 @@ permalink: /feed/
   #entreblogs-feed .feed-informacoes {
     align-items: center;
   }
+
 }
 
 @media (max-width: 360px) {
@@ -449,7 +478,9 @@ permalink: /feed/
   #entreblogs-feed .feed-cartao {
     gap: 9px;
   }
+
 }
+
 </style>
 
 
@@ -457,6 +488,7 @@ permalink: /feed/
 (function () {
 
   "use strict";
+
 
   /* =========================================
      1. CONFIGURAÇÕES
@@ -578,7 +610,7 @@ permalink: /feed/
 
 
   /* =========================================
-     4. EXTRAÇÃO DE IMAGENS
+     4. IMAGENS
   ========================================= */
 
   function feedImagem(elemento) {
@@ -612,10 +644,16 @@ permalink: /feed/
 
         const pareceImagem =
           nome === "thumbnail" ||
-          nome === "enclosure" && tipo.startsWith("image/") ||
-          nome === "content" && (
-            tipo.startsWith("image/") ||
-            medio.toLowerCase() === "image"
+          (
+            nome === "enclosure" &&
+            tipo.startsWith("image/")
+          ) ||
+          (
+            nome === "content" &&
+            (
+              tipo.startsWith("image/") ||
+              medio.toLowerCase() === "image"
+            )
           );
 
         if (url && pareceImagem && feedURLValida(url)) {
@@ -661,6 +699,7 @@ permalink: /feed/
     }
 
     return "";
+
   }
 
 
@@ -694,55 +733,105 @@ permalink: /feed/
     }
 
     return resultado;
+
   }
 
 
   /* =========================================
-     6. NOME DO BLOG
+     6. NOME E LINK DO BLOG
   ========================================= */
 
-  function feedNomeBlog(item) {
+  function feedNomeBlog(item, linkPublicacao) {
 
     let nome = "";
+    let linkBlog = "";
 
-    const autor = item.querySelector("author");
+    /*
+      Primeiro tenta obter a origem do RSS.
+      Alguns feeds agregados usam <source>
+      para identificar o blog original.
+    */
 
-    if (autor) {
+    const origem = item.querySelector("source");
 
-      nome = feedPrimeiroTexto(autor, [
-        "name"
-      ]);
+    if (origem) {
 
-      if (!nome) {
-        nome = autor.textContent.trim();
+      nome = origem.textContent.trim();
+
+      linkBlog =
+        origem.getAttribute("url") ||
+        "";
+
+    }
+
+
+    /*
+      Se não houver endereço da origem,
+      utiliza o domínio da publicação.
+    */
+
+    if (!feedURLValida(linkBlog) && linkPublicacao) {
+
+      try {
+
+        linkBlog = new URL(linkPublicacao).origin;
+
+      } catch (erro) {
+
+        linkBlog = "";
+
       }
 
     }
 
-    if (!nome) {
 
-      nome = feedPrimeiroTexto(item, [
-        "creator",
-        "dc\\:creator"
-      ]);
+    /*
+      Se não houver nome, utiliza o domínio
+      do endereço do blog.
+    */
 
-    }
+    if (!nome && linkBlog) {
 
-    if (!nome) {
+      try {
 
-      const origem = item.querySelector("source");
+        nome = new URL(linkBlog).hostname
+          .replace(/^www\./, "");
 
-      if (origem) {
-        nome = origem.textContent.trim();
+      } catch (erro) {
+
+        nome = "";
+
       }
 
     }
 
-    if (!nome) {
-      nome = "Blog participante";
+
+    /*
+      Última alternativa: tenta identificar
+      o domínio a partir do link da publicação.
+    */
+
+    if (!nome && linkPublicacao) {
+
+      try {
+
+        nome = new URL(linkPublicacao).hostname
+          .replace(/^www\./, "");
+
+      } catch (erro) {
+
+        nome = "Blog";
+
+      }
+
     }
 
-    return nome;
+
+    return {
+      nome: nome || "Blog",
+      link: feedURLValida(linkBlog) ? linkBlog : ""
+    };
+
   }
 
 
@@ -769,6 +858,7 @@ permalink: /feed/
     }
 
     return resultado;
+
   }
 
 
@@ -799,8 +889,11 @@ permalink: /feed/
     const erro = documento.querySelector("parsererror");
 
     if (erro) {
-      throw new Error("Não foi possível interpretar o XML do feed.");
+      throw new Error(
+        "Não foi possível interpretar o XML do feed."
+      );
     }
+
 
     const itens = Array.from(
       documento.getElementsByTagName("*")
@@ -835,16 +928,20 @@ permalink: /feed/
 
       const data = feedData(item);
 
-      const blog = feedNomeBlog(item);
+      const origemBlog = feedNomeBlog(item, link);
 
       const imagem = feedImagem(item);
+
 
       return {
         titulo: titulo || "Publicação sem título",
         link: link,
         descricao: descricao,
         data: data,
-        blog: blog,
+
+        blog: origemBlog.nome,
+        blogLink: origemBlog.link,
+
         imagem: imagem
       };
 
@@ -1063,10 +1160,25 @@ permalink: /feed/
     meta.className = "feed-meta";
 
 
-    const nomeBlog = document.createElement("span");
+    /* Link para o blog */
+
+    const nomeBlog = document.createElement("a");
 
     nomeBlog.className = "feed-blog";
+
     nomeBlog.textContent = post.blog;
+
+    if (post.blogLink) {
+
+      nomeBlog.href = post.blogLink;
+      nomeBlog.target = "_blank";
+      nomeBlog.rel = "noopener noreferrer";
+
+    } else {
+
+      nomeBlog.removeAttribute("href");
+
+    }
 
 
     const separador = document.createElement("span");
@@ -1124,8 +1236,10 @@ permalink: /feed/
     meta.appendChild(nomeBlog);
 
     if (post.data) {
+
       meta.appendChild(separador);
       meta.appendChild(data);
+
     }
 
     meta.appendChild(estadoLeitura);
@@ -1231,9 +1345,11 @@ permalink: /feed/
 
     elementoTotal.textContent =
       quantidadeTotal +
-      (quantidadeTotal === 1
-        ? " publicação"
-        : " publicações");
+      (
+        quantidadeTotal === 1
+          ? " publicação"
+          : " publicações"
+      );
 
 
     if (quantidadeTotal === 0) {
@@ -1310,20 +1426,26 @@ permalink: /feed/
 
       const cache = {
         data: Date.now(),
+
         publicacoes: publicacoes.map(function (post) {
 
           return {
             titulo: post.titulo,
             link: post.link,
             descricao: post.descricao,
+
             data: post.data
               ? post.data.toISOString()
               : null,
+
             blog: post.blog,
+            blogLink: post.blogLink || "",
+
             imagem: post.imagem
           };
 
         })
+
       };
 
       localStorage.setItem(
@@ -1349,10 +1471,14 @@ permalink: /feed/
           titulo: post.titulo,
           link: post.link,
           descricao: post.descricao,
+
           data: post.data
             ? new Date(post.data)
             : null,
+
           blog: post.blog,
+          blogLink: post.blogLink || "",
+
           imagem: post.imagem || ""
         };
 
