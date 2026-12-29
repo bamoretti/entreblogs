@@ -9,7 +9,6 @@ permalink: /feed/
 <div id="entreblogs-feed">
 
   <header class="feed-cabecalho">
-    <h1>Feed EntreBlogs</h1>
     <p>
       As últimas publicações da nossa comunidade, reunidas num só lugar.
     </p>
