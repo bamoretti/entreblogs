@@ -222,16 +222,19 @@ description: lista com todos os livros lidos em grupo.
     }
 
     #entreblogs-clube .eb-livro-titulo {
-      font-family: inherit !important;
-      font-size: 16.5px !important;
-      font-weight: 700 !important;
-      line-height: 1.3 !important;
-      color: var(--eb-texto) !important;
-      margin: 0 0 6px 0 !important;
-      padding: 0 !important;
-      border: none !important;
-      background: none !important;
-    }
+          display: block !important;
+          width: 100% !important;
+          text-align: left !important;
+          font-family: inherit !important;
+          font-size: 16.5px !important;
+          font-weight: 700 !important;
+          line-height: 1.3 !important;
+          color: var(--eb-texto) !important;
+          margin: 0 0 6px 0 !important;
+          padding: 0 !important;
+          border: none !important;
+          background: none !important;
+        }
 
     #entreblogs-clube .eb-livro-autor {
       font-size: 13.5px !important;
