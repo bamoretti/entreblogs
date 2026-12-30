@@ -4,8 +4,6 @@ title: Participantes
 description: Listagem dos blogs participantes da comunidade.
 ---
 
-
-
 <div id="entreblogs-participantes">
   <style>
     /* Isolamento contra estilos do tema hospedeiro */
@@ -91,40 +89,11 @@ description: Listagem dos blogs participantes da comunidade.
       box-shadow: 5px 5px 0px var(--eb-borda) !important;
     }
 
-    /* Barra de status (contador + filtro ativo) */
-    #entreblogs-participantes .eb-status-bar {
-      width: 100% !important;
-      display: flex !important;
-      flex-wrap: wrap !important;
-      align-items: center !important;
-      gap: 10px !important;
-      margin-top: -2px !important;
-    }
-
     #entreblogs-participantes .eb-contador {
+      width: 100% !important;
       font-size: 13px !important;
       color: #555555 !important;
-    }
-
-    #entreblogs-participantes .eb-filtro-ativo {
-      display: inline-flex !important;
-      align-items: center !important;
-      gap: 6px !important;
-      padding: 3px 10px !important;
-      border-radius: 999px !important;
-      border: 1.5px solid var(--eb-borda) !important;
-      background: var(--eb-ativa) !important;
-      color: var(--eb-texto) !important;
-      font-family: inherit !important;
-      font-size: 12px !important;
-      font-weight: 700 !important;
-      cursor: pointer !important;
-      box-shadow: 2px 2px 0px var(--eb-borda) !important;
-      transition: transform 0.15s ease !important;
-    }
-
-    #entreblogs-participantes .eb-filtro-ativo:hover {
-      transform: translate(-1px, -1px) !important;
+      margin-top: -2px !important;
     }
 
     /* Índice Alfabético no Topo */
@@ -301,44 +270,8 @@ description: Listagem dos blogs participantes da comunidade.
       font-size: 14px !important;
       line-height: 1.45 !important;
       color: #2b2b2b !important;
-      margin: 0 0 12px 0 !important;
-      padding: 0 !important;
-    }
-
-    #entreblogs-participantes .eb-card-tags {
-      display: flex !important;
-      flex-wrap: wrap !important;
-      gap: 6px !important;
-      margin-top: auto !important;
-    }
-
-    /* Botões de categoria dentro do card */
-    #entreblogs-participantes .eb-card-tag {
-      appearance: none !important;
-      font-family: inherit !important;
-      font-size: 11.5px !important;
-      padding: 3px 10px !important;
-      border-radius: 999px !important;
-      background: var(--card-cor) !important;
-      border: 1px solid rgba(0, 0, 0, 0.25) !important;
-      color: var(--eb-texto) !important;
-      font-weight: 600 !important;
-      line-height: 1.3 !important;
-      cursor: pointer !important;
       margin: 0 !important;
-      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease !important;
-    }
-
-    #entreblogs-participantes .eb-card-tag:hover {
-      transform: translateY(-1px) !important;
-      border-color: var(--eb-borda) !important;
-      box-shadow: 2px 2px 0px var(--eb-borda) !important;
-    }
-
-    #entreblogs-participantes .eb-card-tag.is-selecionada {
-      background: var(--eb-borda) !important;
-      color: #ffffff !important;
-      border-color: var(--eb-borda) !important;
+      padding: 0 !important;
     }
 
     #entreblogs-participantes .eb-vazio-msg {
@@ -352,12 +285,9 @@ description: Listagem dos blogs participantes da comunidade.
   </style>
 
   <div class="eb-controles">
-    <input type="search" id="ebBusca" class="eb-busca" placeholder="Filtrar por nome, assunto ou endereço..." aria-label="Filtrar blogs" />
+    <input type="search" id="ebBusca" class="eb-busca" placeholder="Filtrar por nome ou endereço..." aria-label="Filtrar blogs" />
     <button type="button" id="ebAleatorio" class="eb-btn-aleatorio">&#10038; Visitar blog aleatório</button>
-    <div class="eb-status-bar">
-      <div id="ebContador" class="eb-contador">Carregando participantes...</div>
-      <div id="ebFiltroContainer"></div>
-    </div>
+    <div id="ebContador" class="eb-contador">Carregando participantes...</div>
   </div>
 
   <nav id="ebAlfabeto" class="eb-alfabeto" aria-label="Índice alfabético"></nav>
@@ -384,10 +314,8 @@ description: Listagem dos blogs participantes da comunidade.
   var buscaInput = document.getElementById('ebBusca');
   var btnAleatorio = document.getElementById('ebAleatorio');
   var contador = document.getElementById('ebContador');
-  var filtroContainer = document.getElementById('ebFiltroContainer');
 
   var participantes = [];
-  var categoriaAtiva = '';
 
   function normalizarTexto(str) {
     return (str || '')
@@ -409,36 +337,6 @@ description: Listagem dos blogs participantes da comunidade.
     return url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
   }
 
-  // Extrai e separa categorias por vírgula (,) ou ponto e vírgula (;)
-  function obterTags(item) {
-    var bruto = item.tags || item.categorias || item.categoria || [];
-    var lista = [];
-
-    if (Array.isArray(bruto)) {
-      bruto.forEach(function (entry) {
-        if (typeof entry === 'string') {
-          lista = lista.concat(entry.split(/[,;]/));
-        }
-      });
-    } else if (typeof bruto === 'string') {
-      lista = bruto.split(/[,;]/);
-    }
-
-    var unicas = [];
-    var vistas = {};
-
-    lista.forEach(function (tag) {
-      var limpa = tag.trim();
-      var chave = normalizarTexto(limpa);
-      if (limpa && !vistas[chave]) {
-        vistas[chave] = true;
-        unicas.push(limpa);
-      }
-    });
-
-    return unicas;
-  }
-
   function obterInicial(nome) {
     var limpa = nome
       .normalize('NFD')
@@ -448,48 +346,15 @@ description: Listagem dos blogs participantes da comunidade.
     return /^[A-Z]$/.test(primeira) ? primeira : '#';
   }
 
-  function alternarCategoria(tag) {
-    if (normalizarTexto(categoriaAtiva) === normalizarTexto(tag)) {
-      categoriaAtiva = '';
-    } else {
-      categoriaAtiva = tag;
-    }
-    aplicarFiltros();
-  }
-
   function aplicarFiltros() {
     var termoBusca = normalizarTexto(buscaInput.value);
-    var catNormalizada = normalizarTexto(categoriaAtiva);
-
-    // Atualiza pílula de filtro ativo no topo
-    filtroContainer.innerHTML = '';
-    if (categoriaAtiva) {
-      var badgeFiltro = document.createElement('button');
-      badgeFiltro.type = 'button';
-      badgeFiltro.className = 'eb-filtro-ativo';
-      badgeFiltro.innerHTML = '&#10005; Categoria: ' + categoriaAtiva;
-      badgeFiltro.title = 'Clique para remover o filtro de categoria';
-      badgeFiltro.addEventListener('click', function () {
-        categoriaAtiva = '';
-        aplicarFiltros();
-      });
-      filtroContainer.appendChild(badgeFiltro);
-    }
 
     var filtrados = participantes.filter(function (item) {
-      var passaCategoria = true;
-      if (catNormalizada) {
-        var tagsItem = obterTags(item).map(normalizarTexto);
-        passaCategoria = tagsItem.indexOf(catNormalizada) !== -1;
-      }
-
-      var passaBusca = true;
-      if (termoBusca) {
-        var textoCompleto = normalizarTexto(JSON.stringify(item));
-        passaBusca = textoCompleto.indexOf(termoBusca) !== -1;
-      }
-
-      return passaCategoria && passaBusca;
+      if (!termoBusca) return true;
+      var nome = normalizarTexto(obterNome(item));
+      var url = normalizarTexto(obterUrl(item));
+      var desc = normalizarTexto(item.descricao || item.description || item.bio || '');
+      return nome.indexOf(termoBusca) !== -1 || url.indexOf(termoBusca) !== -1 || desc.indexOf(termoBusca) !== -1;
     });
 
     renderizar(filtrados);
@@ -540,12 +405,11 @@ description: Listagem dos blogs participantes da comunidade.
     listaContainer.innerHTML = '';
 
     if (ordenados.length === 0) {
-      listaContainer.innerHTML = '<div class="eb-vazio-msg">Nenhum blog encontrado com esses critérios.</div>';
+      listaContainer.innerHTML = '<div class="eb-vazio-msg">Nenhum blog encontrado para essa busca.</div>';
       return;
     }
 
     var corGlobalIndex = 0;
-    var catAtivaNorm = normalizarTexto(categoriaAtiva);
 
     letrasNav.forEach(function (letra) {
       var itensDaLetra = grupos[letra];
@@ -570,7 +434,6 @@ description: Listagem dos blogs participantes da comunidade.
         var nome = obterNome(item);
         var url = obterUrl(item);
         var desc = item.descricao || item.description || item.bio || '';
-        var tags = obterTags(item);
         var corCard = CORES[corGlobalIndex % CORES.length];
         corGlobalIndex++;
 
@@ -581,40 +444,15 @@ description: Listagem dos blogs participantes da comunidade.
         card.rel = 'noopener noreferrer';
         card.style.setProperty('--card-cor', corCard);
 
-        var topoDiv = document.createElement('div');
-        topoDiv.innerHTML =
-          '<div class="eb-card-topo">' +
-            '<h3 class="eb-card-nome">' + nome + '</h3>' +
-            '<span class="eb-card-seta">&#8599;</span>' +
-          '</div>' +
-          '<div class="eb-card-url">' + limparUrl(url) + '</div>' +
-          (desc ? '<p class="eb-card-desc">' + desc + '</p>' : '');
-
-        card.appendChild(topoDiv);
-
-        if (tags.length > 0) {
-          var tagsDiv = document.createElement('div');
-          tagsDiv.className = 'eb-card-tags';
-
-          tags.forEach(function (tag) {
-            var btnTag = document.createElement('button');
-            btnTag.type = 'button';
-            btnTag.className = 'eb-card-tag' + (normalizarTexto(tag) === catAtivaNorm ? ' is-selecionada' : '');
-            btnTag.textContent = tag;
-            btnTag.title = 'Filtrar blogs na categoria: ' + tag;
-
-            // Impede que o clique na categoria abra o link do blog
-            btnTag.addEventListener('click', function (e) {
-              e.preventDefault();
-              e.stopPropagation();
-              alternarCategoria(tag);
-            });
-
-            tagsDiv.appendChild(btnTag);
-          });
-
-          card.appendChild(tagsDiv);
-        }
+        card.innerHTML =
+          '<div>' +
+            '<div class="eb-card-topo">' +
+              '<h3 class="eb-card-nome">' + nome + '</h3>' +
+              '<span class="eb-card-seta">&#8599;</span>' +
+            '</div>' +
+            '<div class="eb-card-url">' + limparUrl(url) + '</div>' +
+            (desc ? '<p class="eb-card-desc">' + desc + '</p>' : '') +
+          '</div>';
 
         grid.appendChild(card);
       });
