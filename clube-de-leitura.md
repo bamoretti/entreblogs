@@ -72,6 +72,45 @@ description: lista com todos os livros lidos em grupo.
       color: var(--eb-texto) !important;
     }
 
+    /* Cabeçalho de cada ano */
+    #entreblogs-clube .eb-ano-secao {
+      margin-bottom: 36px !important;
+    }
+
+    #entreblogs-clube .eb-ano-header {
+      display: flex !important;
+      align-items: center !important;
+      gap: 12px !important;
+      margin-bottom: 18px !important;
+    }
+
+    #entreblogs-clube .eb-ano-badge {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 4px 12px !important;
+      border-radius: 8px !important;
+      border: 1.5px solid var(--eb-borda) !important;
+      font-family: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+      font-size: 16px !important;
+      font-weight: 700 !important;
+      color: var(--eb-texto) !important;
+      box-shadow: 3px 3px 0px var(--eb-borda) !important;
+      margin: 0 !important;
+    }
+
+    #entreblogs-clube .eb-ano-linha {
+      flex: 1 !important;
+      height: 1.5px !important;
+      background: #e5e5e5 !important;
+    }
+
+    #entreblogs-clube .eb-ano-qtd {
+      font-size: 12px !important;
+      color: #666666 !important;
+      font-family: 'Fira Code', ui-monospace, monospace !important;
+    }
+
     /* Grid de livros */
     #entreblogs-clube .eb-livros-grid {
       display: grid !important;
@@ -169,7 +208,7 @@ description: lista com todos os livros lidos em grupo.
       line-height: 1.3 !important;
     }
 
-    #entreblogs-clube .eb-badge-atual {
+    #entreblogs-clube .eb-badge-status {
       display: inline-block !important;
       font-size: 10.5px !important;
       font-weight: 700 !important;
@@ -200,23 +239,11 @@ description: lista com todos os livros lidos em grupo.
       margin: 0 !important;
       padding: 0 !important;
     }
-
-    /* Rodapé / nota */
-    #entreblogs-clube .eb-nota-rodape {
-      margin-top: 28px !important;
-      padding: 12px 16px !important;
-      border: 1.5px dashed #bbbbbb !important;
-      border-radius: 10px !important;
-      font-size: 14px !important;
-      color: #333333 !important;
-      text-align: center !important;
-      background: #fafafa !important;
-    }
   </style>
 
   <div class="eb-intro-box">
     <p class="eb-intro-texto">
-      O clube de leitura é um projeto paralelo onde escolhemos um livro por mês para lermos, debatermos juntos e virar um post no seu blog contando como foi a experiência.
+      O clube de leitura é um projeto paralelo onde escolhemos um livro por mês para depois de lido virar um post no seu blog contando como foi a experiência.
     </p>
     <div class="eb-intro-meta">
       <span>&#10038; As resenhas podem ser postadas a qualquer momento.</span>
@@ -224,11 +251,7 @@ description: lista com todos os livros lidos em grupo.
     </div>
   </div>
 
-  <div id="ebLivrosGrid" class="eb-livros-grid"></div>
-
-  <div class="eb-nota-rodape">
-    &#10038; Leu algum dos livros do clube? Publique no seu blog e compartilhe com a rede!
-  </div>
+  <div id="ebLivrosContainer"></div>
 </div>
 
 <script>
@@ -245,56 +268,92 @@ description: lista com todos os livros lidos em grupo.
 
   // Cole a URL da capa dentro de `capa: '...'` quando tiver as imagens
   var LIVROS = [
+    // 2027
     {
+      ano: '2027',
+      mes: '03/2027',
+      titulo: 'Meridiana',
+      autor: 'Eliana Alves Cruz',
+      capa: '',
+      status: 'Em breve'
+    },
+    {
+      ano: '2027',
+      mes: '02/2027',
+      titulo: 'Os Imortais',
+      autor: 'Paulliny Tort',
+      capa: '',
+      status: 'Em breve'
+    },
+    {
+      ano: '2027',
+      mes: '01/2027',
+      titulo: 'Eu que Nunca Conheci os Homens',
+      autor: 'Jacqueline Harpman',
+      capa: '',
+      status: 'Próximo'
+    },
+
+    // 2026
+    {
+      ano: '2026',
       mes: '12/2026',
       titulo: 'Vidas Secas',
       autor: 'Graciliano Ramos',
       capa: '',
-      atual: true
+      status: 'Atual'
     },
     {
+      ano: '2026',
       mes: '11/2026',
       titulo: 'As vacas não me olham mais na cara',
       autor: 'Dora Freind',
       capa: ''
     },
     {
+      ano: '2026',
       mes: '09/2026',
       titulo: 'O ato criativo',
       autor: 'Rick Rubin',
       capa: ''
     },
     {
+      ano: '2026',
       mes: '07/2026',
       titulo: 'O Perfume',
       autor: 'Patrick Suskind',
       capa: ''
     },
     {
+      ano: '2026',
       mes: '06/2026',
       titulo: 'Com amor, Felicia Gilbert',
       autor: 'Luly Lage',
       capa: ''
     },
     {
+      ano: '2026',
       mes: '05/2026',
       titulo: 'Memórias do Subsolo',
       autor: 'Fiódor Dostoiévski',
       capa: ''
     },
     {
+      ano: '2026',
       mes: '04/2026',
       titulo: 'A Vegetariana',
       autor: 'Han Kang',
       capa: ''
     },
     {
+      ano: '2026',
       mes: '03/2026',
       titulo: 'Três',
       autor: 'Valérie Perrin',
       capa: ''
     },
     {
+      ano: '2026',
       mes: '02/2026',
       titulo: 'A Cabeça do Santo',
       autor: 'Socorro Acioli',
@@ -302,42 +361,78 @@ description: lista com todos os livros lidos em grupo.
     }
   ];
 
-  var grid = document.getElementById('ebLivrosGrid');
+  var container = document.getElementById('ebLivrosContainer');
   var contador = document.getElementById('ebClubeContador');
 
-  contador.textContent = LIVROS.length + ' livros em 2026';
+  contador.textContent = LIVROS.length + ' livros no clube';
 
-  LIVROS.forEach(function (livro, index) {
-    var corCard = CORES[index % CORES.length];
+  // Agrupa os livros por ano mantendo a ordem decrescente
+  var grupos = {};
+  var anosOrdem = [];
+  LIVROS.forEach(function (livro) {
+    if (!grupos[livro.ano]) {
+      grupos[livro.ano] = [];
+      anosOrdem.push(livro.ano);
+    }
+    grupos[livro.ano].push(livro);
+  });
 
-    var card = document.createElement('article');
-    card.className = 'eb-livro-card';
-    card.style.setProperty('--card-cor', corCard);
+  var corGlobalIndex = 0;
 
-    var capaHtml = livro.capa
-      ? '<img class="eb-capa-img" src="' + livro.capa + '" alt="Capa de ' + livro.titulo + '" loading="lazy" />'
-      : '<span class="eb-capa-placeholder">&#10038;</span>';
+  anosOrdem.forEach(function (ano) {
+    var itens = grupos[ano];
+    var corBadge = CORES[corGlobalIndex % CORES.length];
 
-    var badgeAtualHtml = livro.atual
-      ? '<span class="eb-badge-atual">Atual</span>'
-      : '';
+    var secao = document.createElement('section');
+    secao.className = 'eb-ano-secao';
 
-    card.innerHTML =
-      '<div class="eb-capa-wrap">' +
-        capaHtml +
-      '</div>' +
-      '<div class="eb-livro-info">' +
-        '<div>' +
-          '<div class="eb-livro-topo">' +
-            '<span class="eb-livro-mes">' + livro.mes + '</span>' +
-            badgeAtualHtml +
-          '</div>' +
-          '<h3 class="eb-livro-titulo">' + livro.titulo + '</h3>' +
-        '</div>' +
-        '<p class="eb-livro-autor">' + livro.autor + '</p>' +
+    var headerHtml =
+      '<div class="eb-ano-header">' +
+        '<h2 class="eb-ano-badge" style="background:' + corBadge + ' !important;">' + ano + '</h2>' +
+        '<div class="eb-ano-linha"></div>' +
+        '<span class="eb-ano-qtd">' + itens.length + (itens.length === 1 ? ' livro' : ' livros') + '</span>' +
       '</div>';
 
-    grid.appendChild(card);
+    var grid = document.createElement('div');
+    grid.className = 'eb-livros-grid';
+
+    itens.forEach(function (livro) {
+      var corCard = CORES[corGlobalIndex % CORES.length];
+      corGlobalIndex++;
+
+      var card = document.createElement('article');
+      card.className = 'eb-livro-card';
+      card.style.setProperty('--card-cor', corCard);
+
+      var capaHtml = livro.capa
+        ? '<img class="eb-capa-img" src="' + livro.capa + '" alt="Capa de ' + livro.titulo + '" loading="lazy" />'
+        : '<span class="eb-capa-placeholder">&#10038;</span>';
+
+      var statusHtml = livro.status
+        ? '<span class="eb-badge-status">' + livro.status + '</span>'
+        : '';
+
+      card.innerHTML =
+        '<div class="eb-capa-wrap">' +
+          capaHtml +
+        '</div>' +
+        '<div class="eb-livro-info">' +
+          '<div>' +
+            '<div class="eb-livro-topo">' +
+              '<span class="eb-livro-mes">' + livro.mes + '</span>' +
+              statusHtml +
+            '</div>' +
+            '<h3 class="eb-livro-titulo">' + livro.titulo + '</h3>' +
+          '</div>' +
+          '<p class="eb-livro-autor">' + livro.autor + '</p>' +
+        '</div>';
+
+      grid.appendChild(card);
+    });
+
+    secao.innerHTML = headerHtml;
+    secao.appendChild(grid);
+    container.appendChild(secao);
   });
 })();
 //]]>
