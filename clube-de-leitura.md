@@ -243,7 +243,7 @@ description: lista com todos os livros lidos em grupo.
 
   <div class="eb-intro-box">
     <p class="eb-intro-texto">
-      O clube de leitura é um projeto paralelo onde escolhemos um livro por mês para depois de lido virar um post no seu blog contando como foi a experiência.
+      O clube de leitura é um projeto paralelo com o intuito de lermos em conjunto um livro por mês e debatermos a respeito no grupo, em encontros online e/ou compartilhando nossa experiência de leitura em nossos blogs.
     </p>
     <div class="eb-intro-meta">
       <span>&#10038; As resenhas podem ser postadas a qualquer momento.</span>
